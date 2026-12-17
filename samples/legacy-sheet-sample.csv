@@ -1,0 +1,7 @@
+Customer Care Support System (CSS) - export
+,
+Customer ID,Date,Invoice,Name,Address,Phone No,QN,Price,Delivery Charge,Adv,COD,LD,CR,Issue,Risk Check,ISD/OSD,District,Division,Note,Discount
+CID100500,07/12/2026,LEG-2001,Legacy Customer,Legacy address 1,01700000010,1,990,60,0,1050,,,,,ISD,Dhaka,Dhaka,Preserved legacy Customer ID,0
+,08/12/2026,LEG-2002,Legacy Customer,Legacy address 1,01700000010,2,1800,60,100,1700,,LEG-CR-1,Damaged item,,ISD,Dhaka,Dhaka,Same phone - links to CID100500,60
+,31/02/2026,LEG-2003,Bad Date Example,Somewhere,01700000011,1,100,0,0,,,,,,,,,This row fails validation (invalid date),
+CID100500,09/12/2026,LEG-2004,Conflict Example,,01800000002,1,500,0,0,,,,,,,,,Conflict - ID and phone belong to different customers,

@@ -1,0 +1,6 @@
+Customer ID,Date,Invoice,Name,Address,Phone No,Quantity,Price,DC,Advance,COD,LD,CR,Issue,Risk Check,ISD/OSD,District,Division,Note,Discount
+,01/12/2026,SMP-1001,Sample Customer One,House 1 Road 1 Sample Area,01700000001,2,2000,100,150,1900,,SMP-CR-1,Delivery delay,Safe,ISD,Dhaka,Dhaka,First order,50
+,03/12/2026,SMP-1002,Sample Customer One,House 1 Road 1 Sample Area,+8801700000001,1,1200,80,0,1280,,,,Safe,ISD,Dhaka,Dhaka,Second order,0
+,05/12/2026,SMP-1003,Sample Customer One,Flat 2B Sample Tower,8801700000001,3,3000,100,100,2900,,SMP-CR-2,Size exchange request,Safe,ISD,Dhaka,Dhaka,Third order (new address),100
+,04/12/2026,SMP-1004,Sample Customer Two,Village Sample Upazila,01800000002,1,750,130,0,880,,,,,OSD,Chittagong,,Outside Dhaka,0
+,06/12/2026,SMP-1005,Sample Customer Three,Sample Road Sylhet,1900000003,2,1600,130,200,1430,,SMP-CR-3,Wrong colour delivered,Check,OSD,Sylhet,Sylhet,,100

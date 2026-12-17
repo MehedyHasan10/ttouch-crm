@@ -1,0 +1,29 @@
+# Dependencies
+**/node_modules/
+
+# Build output
+**/.next/
+**/dist/
+**/out/
+**/coverage/
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# Environment files (keep the *.example templates)
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.production
+**/.env.test
+
+# Local PostgreSQL data directory (see scripts/local-db.ps1)
+.local-db/
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Generated load-test files (node samples/generate-large-sample.cjs)
+samples/large/

@@ -1,0 +1,31 @@
+﻿Customer ID,Date,Invoice,Name,Address,Phone No,Quantity,Price,DC,Advance,COD,LD,CR,Issue,Risk Check,ISD/OSD,District,Division,Note,Discount
+,18/11/2026,INV-260001,Ayesha Rahman,"House 12, Road 5, Dhanmondi",01700000101,2,2400,60,0,2360,,,,Safe,ISD,Dhaka,,Eid collection,100
+,18/11/2026,INV-260002,Nusrat Jahan,"Chawkbazar, Chattogram",01900000103,1,1850,120,120,1850,,,,Safe,OSD,Chattogram,,,0
+,19/11/2026,INV-260003,Tanvir Hasan,"Flat 4A, Sector 7, Uttara",01800000102,3,3600,60,0,3510,,,,Safe,ISD,Dhaka,,,150
+,20/11/2026,INV-260004,Farhana Akter,"Zindabazar, Sylhet",01500000104,1,1250,120,120,1250,,CR-1001,Parcel delayed by courier,Safe,OSD,Sylhet,,Customer called twice,0
+,21/11/2026,INV-260005,Mahmudul Hasan,"Shaheb Bazar, Rajshahi",01600000105,2,2200,120,120,2150,,,,Safe,OSD,Rajshahi,,,50
+,22/11/2026,INV-260006,Sabrina Islam,"Sonadanga, Khulna",01300000106,1,990,120,120,990,,,,Safe,OSD,Khulna,,,0
+,23/11/2026,INV-260007,Rakibul Islam,"Kandirpar, Cumilla",01400000107,2,1980,120,0,2100,,,,Safe,OSD,Cumilla,,,0
+,24/11/2026,INV-260008,Ayesha Rahman,"House 12, Road 5, Dhanmondi",+8801700000101,1,1450,60,0,1510,,,,Safe,ISD,Dhaka,,Second order,0
+,24/11/2026,INV-260009,Sharmin Sultana,"Satmatha, Bogura",01700000108,1,1650,120,120,1650,,,,Safe,OSD,Bogra,,,0
+,25/11/2026,INV-260010,Imran Hossain,"Station Road, Tongi",01800000109,2,2800,120,0,2920,,CR-1002,Customer refused parcel at delivery,Risky,OSD,Gazipur,,Returned to warehouse,0
+,26/11/2026,INV-260011,Jannatul Ferdous,"Chashara, Narayanganj",01900000110,1,1150,120,0,1270,,,,Safe,OSD,Narayanganj,,,0
+,27/11/2026,INV-260012,Arif Ahmed,"Ganginarpar, Mymensingh",01500000111,1,1350,120,120,1350,,,,Safe,OSD,Mymensingh,,,0
+,28/11/2026,INV-260013,Mitu Akter,"Jahaj Company Mor, Rangpur",01600000112,2,2600,120,300,2320,,CR-1003,Wrong size delivered (M instead of L),Check,OSD,Rangpur,,Exchange requested,100
+,29/11/2026,INV-260014,Sohel Rana,"Nathullabad, Barishal",01300000113,1,1550,120,120,1550,,,,Safe,OSD,Barishal,,,0
+,30/11/2026,INV-260015,Tanvir Hasan,"Flat 4A, Sector 7, Uttara",8801800000102,1,1800,60,0,1860,,CR-1004,Colour different from photo,Safe,ISD,Dhaka,,,0
+,01/12/2026,INV-260016,Nusrat Jahan,"Chawkbazar, Chattogram",+8801900000103,2,3100,120,120,3000,,,,Safe,OSD,Chittagong,,,100
+,02/12/2026,INV-260017,Ayesha Rahman,"Flat 6B, Mirpur 10",8801700000101,3,4200,60,0,4060,,CR-1005,One item missing from parcel,Safe,ISD,Dhaka,,Sent missing item next day,200
+,03/12/2026,INV-260018,Farhana Akter,"Zindabazar, Sylhet",+8801500000104,2,2350,120,120,2350,,,,Safe,OSD,Sylhet,,,0
+,04/12/2026,INV-260019,Mahmudul Hasan,"Shaheb Bazar, Rajshahi",1600000105,1,1100,120,120,1100,,,,Safe,OSD,Rajshahi,,Phone saved without leading 0,0
+,05/12/2026,INV-260020,Sabrina Islam,"Sonadanga, Khulna",01300000106,2,2450,120,120,2350,,CR-1006,Stitching problem on sleeve,Safe,OSD,Khulna,,,100
+,06/12/2026,INV-260021,Rakibul Islam,"Kandirpar, Cumilla",01400000107,1,1250,120,120,1250,,,,Safe,OSD,Cumilla,,,0
+,07/12/2026,INV-260022,Sharmin Sultana,"Satmatha, Bogura",01700000108,2,2900,120,120,2900,,,,Safe,OSD,Bogra,,,0
+,08/12/2026,INV-260023,Imran Hossain,"Station Road, Tongi",01800000109,1,1500,120,1500,120,,,,Risky,OSD,Gazipur,,Full advance required after refusal,0
+,09/12/2026,INV-260024,Jannatul Ferdous,"Chashara, Narayanganj",01900000110,2,2300,120,0,2320,,,,Safe,OSD,Narayanganj,,,100
+,10/12/2026,INV-260025,Arif Ahmed,"Ganginarpar, Mymensingh",01500000111,1,1750,120,120,1750,,CR-1007,Asked for return - fabric quality,Safe,OSD,Mymensingh,,,0
+,11/12/2026,INV-260026,Mitu Akter,"Jahaj Company Mor, Rangpur",01600000112,1,1400,120,120,1400,,,,Check,OSD,Rangpur,,,0
+,12/12/2026,INV-260027,Sohel Rana,"Nathullabad, Barishal",+8801300000113,2,2650,120,120,2600,,,,Safe,OSD,Barishal,,,50
+,14/12/2026,INV-260028,Tanvir Hasan,"Flat 4A, Sector 7, Uttara",01800000102,2,2700,60,0,2760,,,,Safe,ISD,Dhaka,,,0
+,15/12/2026,INV-260029,Nusrat Jahan,"Chawkbazar, Chattogram",01900000103,1,1300,120,120,1300,,CR-1008,Delivery man asked extra charge,Safe,OSD,Chattogram,,Complaint forwarded to courier,0
+,16/12/2026,INV-260030,Ayesha Rahman,"Flat 6B, Mirpur 10",1700000101,1,1850,60,0,1910,,CR-1009,Wants to change delivery time,Safe,ISD,Dhaka,,,0

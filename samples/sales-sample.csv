@@ -1,0 +1,3 @@
+Customer ID,Phone No,Name,Date,Invoice,Quantity,Price,DC,Advance,Discount,COD,Note,Address,District,Division,ISD/OSD
+,01300000004,Sample Customer Four,10/12/2026,SMP-3001,1,1450,130,0,0,1580,Sales-only upload,House 4 Sample Lane,Rajshahi,Rajshahi,OSD
+,01400000005,Sample Customer Five,11/12/2026,SMP-3002,2,2600,130,500,100,2130,,Sample Market Road,Khulna,Khulna,OSD

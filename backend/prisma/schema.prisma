@@ -1,0 +1,357 @@
+// Centralized CRM — relational data model.
+// Customer, Sale and Issue are the single sources of truth. The Main Data
+// Management view is a join over these tables, not a separate copy.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm]
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum IsdOsd {
+  ISD
+  OSD
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum IssuePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ImportModule {
+  MAIN
+  CUSTOMERS
+  SALES
+  ISSUES
+}
+
+enum ImportStatus {
+  DRAFT
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+enum ImportMode {
+  SKIP
+  UPDATE
+}
+
+enum ImportRowStatus {
+  CREATED
+  UPDATED
+  SKIPPED
+  CONFLICT
+  ERROR
+}
+
+enum RecordSource {
+  MANUAL
+  IMPORT
+  SALE
+  MERGE
+}
+
+// ─────────────────────── Users, roles, sessions ───────────────────────
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String   @default("")
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id                  String          @id @default(cuid())
+  name                String
+  email               String          @unique
+  username            String?         @unique
+  passwordHash        String
+  isActive            Boolean         @default(true)
+  roleId              String
+  role                Role            @relation(fields: [roleId], references: [id])
+  failedLoginAttempts Int             @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  passwordChangedAt   DateTime        @default(now())
+  sessions            Session[]
+  auditLogs           AuditLog[]
+  importBatches       ImportBatch[]
+  assignedIssues      Issue[]         @relation("IssueAssignee")
+  merges              CustomerMerge[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([roleId])
+}
+
+/// Refresh-token sessions. Only a SHA-256 hash of the opaque token is stored.
+model Session {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String    @unique
+  previousTokenHash String?   @unique
+  rotatedAt         DateTime?
+  persistent        Boolean   @default(false)
+  userAgent         String    @default("")
+  ip                String    @default("")
+  expiresAt         DateTime
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ───────────────────────── Configuration ─────────────────────────
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// Customer ID numbers come from PostgreSQL sequences named customer_id_seq_<prefix>
+// (created on demand by src/services/customer-id.service.ts).
+
+// ──────────────────────────── Customers ────────────────────────────
+
+model Customer {
+  id         String            @id @default(cuid())
+  customerId String            @unique
+  name       String
+  /// Current primary phone, normalized to 01XXXXXXXXX. Mirrors the primary CustomerPhone row.
+  phone      String            @unique
+  address    String            @default("")
+  ld         String            @default("")
+  riskCheck  String            @default("")
+  isdOsd     IsdOsd?
+  district   String            @default("")
+  division   String            @default("")
+  phones     CustomerPhone[]
+  addresses  CustomerAddress[]
+  aliases    CustomerIdAlias[]
+  sales      Sale[]
+  issues     Issue[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([district])
+  @@index([division])
+  @@index([riskCheck])
+  @@index([createdAt])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_name_trgm_idx")
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_phone_trgm_idx")
+  @@index([customerId(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_customerId_trgm_idx")
+}
+
+/// Every phone number ever associated with a customer. A phone belongs to at most one customer.
+model CustomerPhone {
+  id         String       @id @default(cuid())
+  customerId String
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  phone      String       @unique
+  isPrimary  Boolean      @default(false)
+  source     RecordSource @default(MANUAL)
+  createdAt  DateTime     @default(now())
+  lastUsedAt DateTime     @default(now())
+
+  @@index([customerId])
+}
+
+/// Address history. `addressKey` is a normalized form used to avoid duplicate entries.
+model CustomerAddress {
+  id         String       @id @default(cuid())
+  customerId String
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  address    String
+  district   String       @default("")
+  division   String       @default("")
+  isdOsd     IsdOsd?
+  addressKey String
+  isCurrent  Boolean      @default(false)
+  source     RecordSource @default(MANUAL)
+  createdAt  DateTime     @default(now())
+  lastUsedAt DateTime     @default(now())
+
+  @@unique([customerId, addressKey])
+}
+
+/// Customer IDs retired by a merge keep resolving to the surviving customer.
+model CustomerIdAlias {
+  id         String   @id @default(cuid())
+  alias      String   @unique
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+}
+
+model CustomerMerge {
+  id                 String   @id @default(cuid())
+  survivorId         String
+  survivorCustomerId String
+  mergedCustomerIds  String[]
+  mergedSnapshot     Json
+  movedSales         Int
+  movedIssues        Int
+  reason             String   @default("")
+  userId             String?
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+
+  @@index([survivorId])
+}
+
+// ────────────────────────────── Sales ──────────────────────────────
+
+model Sale {
+  id               String   @id @default(cuid())
+  salesNo          Int      @unique @default(autoincrement())
+  invoice          String   @unique
+  date             DateTime @db.Date
+  customerId       String
+  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  quantity         Int
+  price            Decimal  @db.Decimal(14, 2)
+  dc               Decimal  @default(0) @db.Decimal(14, 2)
+  advance          Decimal  @default(0) @db.Decimal(14, 2)
+  discount         Decimal  @default(0) @db.Decimal(14, 2)
+  /// Always calculated by the server: price + dc - advance - discount.
+  cod              Decimal  @db.Decimal(14, 2)
+  note             String   @default("")
+  /// Delivery details snapshot. Preserves the original address of each historical order.
+  deliveryAddress  String   @default("")
+  deliveryDistrict String   @default("")
+  deliveryDivision String   @default("")
+  deliveryIsdOsd   IsdOsd?
+  issues           Issue[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([customerId, date])
+  @@index([date])
+  @@index([createdAt])
+  @@index([deliveryDistrict])
+  @@index([invoice(ops: raw("gin_trgm_ops"))], type: Gin, map: "Sale_invoice_trgm_idx")
+}
+
+// ────────────────────────────── Issues ──────────────────────────────
+
+model Issue {
+  id           String        @id @default(cuid())
+  issueNo      Int           @unique @default(autoincrement())
+  customerId   String
+  customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  saleId       String?
+  sale         Sale?         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  date         DateTime      @db.Date
+  cr           String        @default("")
+  issue        String
+  status       IssueStatus   @default(OPEN)
+  priority     IssuePriority @default(MEDIUM)
+  resolution   String        @default("")
+  note         String        @default("")
+  assignedToId String?
+  assignedTo   User?         @relation("IssueAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([customerId, date])
+  @@index([saleId])
+  @@index([status])
+  @@index([date])
+}
+
+// ────────────────────────────── Imports ──────────────────────────────
+
+model ImportBatch {
+  id            String       @id @default(cuid())
+  module        ImportModule
+  fileName      String
+  status        ImportStatus @default(DRAFT)
+  mode          ImportMode?
+  headerRow     Int          @default(1)
+  headers       Json
+  /// Parsed cell values (array of string arrays). Cleared after the import is committed.
+  rawRows       Json?
+  mapping       Json?
+  totalRows     Int
+  processedRows Int          @default(0)
+  createdCount  Int          @default(0)
+  updatedCount  Int          @default(0)
+  skippedCount  Int          @default(0)
+  conflictCount Int          @default(0)
+  errorCount    Int          @default(0)
+  failureReason String       @default("")
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  rows          ImportRow[]
+  createdAt     DateTime     @default(now())
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model ImportRow {
+  id        String          @id @default(cuid())
+  batchId   String
+  batch     ImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNumber Int
+  status    ImportRowStatus
+  message   String          @default("")
+  data      Json
+  entityId  String?
+
+  @@index([batchId, status])
+  @@index([batchId, rowNumber])
+}
+
+// ──────────────────────────── Audit trail ────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entity     String
+  entityId   String?
+  /// Internal id of the related customer, used for the customer activity timeline.
+  customerId String?
+  summary    String   @default("")
+  changes    Json?
+  ip         String   @default("")
+  userAgent  String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([customerId, createdAt])
+  @@index([userId, createdAt])
+}

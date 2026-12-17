@@ -1,0 +1,3 @@
+Customer ID,Phone No,Invoice,Date,CR,Issue,Status,Priority,Resolution,Note
+,,SMP-3001,12/12/2026,SMP-CR-10,Parcel not received,OPEN,HIGH,,Linked by invoice
+,01400000005,,12/12/2026,,Asked for size chart,RESOLVED,LOW,Shared size chart on call,Linked by phone (no invoice)
