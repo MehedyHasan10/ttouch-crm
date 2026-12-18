@@ -17,7 +17,6 @@ import {
   Phone,
   ShieldCheck,
   ShoppingBag,
-  Store,
   Upload,
   Users,
   type LucideIcon,
@@ -25,7 +24,8 @@ import {
 import { authService } from '@/services/modules';
 import { ME_QUERY_KEY } from '@/providers/auth-provider';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/layout/theme-toggle';
+import { SiteFooter, SiteHeader } from '@/components/layout/site-chrome';
+import { APP_NAME } from '@/lib/constants';
 
 // Three.js only runs in the browser; keep it out of the server render and other pages' bundles.
 const HeroScene = dynamic(() => import('./hero-scene'), {
@@ -103,36 +103,17 @@ export function HomePage() {
         }}
       />
 
-      <header className="bg-background/70 supports-[backdrop-filter]:bg-background/55 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
-              <Store className="size-4" />
-            </span>
-            <span className="text-sm font-semibold">{user?.organizationName || 'Centralized CRM'}</span>
-          </Link>
-          <nav className="text-muted-foreground hidden items-center gap-6 text-sm md:flex">
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
-            <a href="#how-it-works" className="hover:text-foreground">
-              How it works
-            </a>
-            <a href="#security" className="hover:text-foreground">
-              Security
-            </a>
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            <Button asChild size="sm">
-              <Link href={primaryHref}>
-                {user ? <LayoutDashboard /> : <LockKeyhole />}
-                {primaryLabel}
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        brandName={user?.organizationName || APP_NAME}
+        action={
+          <Button asChild size="sm">
+            <Link href={primaryHref}>
+              {user ? <LayoutDashboard /> : <LockKeyhole />}
+              {primaryLabel}
+            </Link>
+          </Button>
+        }
+      />
 
       <main className="relative">
         {/* Hero */}
@@ -146,7 +127,7 @@ export function HomePage() {
               Every customer, order and issue — <span className="text-primary">in one place.</span>
             </h1>
             <p className="text-muted-foreground max-w-xl text-base text-pretty sm:text-lg">
-              Centralized CRM replaces the Google Sheets support system with one database. Each customer gets a single profile, every invoice and complaint is linked to it, and COD is calculated for you.
+              {APP_NAME} replaces the Google Sheets support system with one database. Each customer gets a single profile, every invoice and complaint is linked to it, and COD is calculated for you.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild size="lg">
@@ -313,12 +294,7 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t">
-        <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© {new Date().getFullYear()} Centralized CRM · For internal use</p>
-          <p>Customers · Sales · Issues — one database</p>
-        </div>
-      </footer>
+      <SiteFooter brandName={user?.organizationName || APP_NAME} />
     </div>
   );
 }

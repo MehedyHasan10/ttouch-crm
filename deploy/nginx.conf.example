@@ -1,0 +1,25 @@
+# /etc/nginx/sites-available/centralized-crm  (replace crm.example.com)
+# Then: sudo ln -s /etc/nginx/sites-available/centralized-crm /etc/nginx/sites-enabled/
+#       sudo nginx -t && sudo systemctl reload nginx
+#       sudo certbot --nginx -d crm.example.com      # free HTTPS certificate
+
+server {
+    listen 80;
+    server_name crm.example.com;
+
+    # Bulk uploads (up to 25 MB files) and large exports.
+    client_max_body_size 30m;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # One trusted hop: the API reads the real client IP from this header (TRUST_PROXY=1).
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

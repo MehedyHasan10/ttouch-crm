@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, Loader2, LockKeyhole, Store } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, Store } from 'lucide-react';
 import { authService } from '@/services/modules';
 import { errorMessage } from '@/services/api-client';
 import { ME_QUERY_KEY } from '@/providers/auth-provider';
@@ -17,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ThemeToggle } from '@/components/layout/theme-toggle';
+import { SiteFooter, SiteHeader } from '@/components/layout/site-chrome';
 
 const schema = z.object({
   login: z.string().trim().min(1, 'Enter your email or username'),
@@ -97,26 +98,36 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="bg-muted/40 relative flex min-h-dvh items-center justify-center p-4">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <div className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-xl shadow-sm">
-            <Store className="size-6" />
+    <div className="bg-muted/40 flex min-h-dvh flex-col">
+      <SiteHeader
+        sectionBase="/"
+        action={
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/">
+              <ArrowLeft /> Home
+            </Link>
+          </Button>
+        }
+      />
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <div className="mb-6 flex flex-col items-center gap-3 text-center">
+            <div className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-xl shadow-sm">
+              <Store className="size-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold">{APP_NAME}</h1>
+              <p className="text-muted-foreground text-sm">Sign in to manage customers, sales and issues</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-semibold">{APP_NAME}</h1>
-            <p className="text-muted-foreground text-sm">Sign in to manage customers, sales and issues</p>
+          <div className="bg-card rounded-xl border p-6 shadow-sm">
+            <Suspense>
+              <LoginForm />
+            </Suspense>
           </div>
         </div>
-        <div className="bg-card rounded-xl border p-6 shadow-sm">
-          <Suspense>
-            <LoginForm />
-          </Suspense>
-        </div>
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,0 +1,168 @@
+# Test every push and pull request; deploy pushes to `main` to the production server.
+# Server setup and the required secrets are described in deploy/README.md.
+name: CI & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: crm_user
+          POSTGRES_PASSWORD: crm_ci_password
+          POSTGRES_DB: centralized_crm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm_user -d centralized_crm_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Backend — install
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+
+      - name: Backend — test configuration
+        working-directory: backend
+        run: |
+          cat > .env.test <<'EOF'
+          NODE_ENV=test
+          DATABASE_URL="postgresql://crm_user:crm_ci_password@127.0.0.1:5432/centralized_crm_test?schema=public"
+          JWT_SECRET=ci-only-secret-0123456789abcdef0123456789abcdef
+          CORS_ORIGINS=http://localhost:3000
+          BCRYPT_ROUNDS=10
+          EOF
+
+      - name: Backend — typecheck
+        working-directory: backend
+        run: |
+          npx prisma generate
+          npm run typecheck
+
+      - name: Backend — tests
+        working-directory: backend
+        run: npm test
+
+      - name: Backend — build
+        working-directory: backend
+        run: npm run build
+
+      - name: Frontend — install
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Frontend — typecheck & build
+        working-directory: frontend
+        env:
+          BACKEND_URL: http://127.0.0.1:5000
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          npm run typecheck
+          npm run build
+
+  deploy:
+    name: Deploy to server
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    # Never run two deployments at the same time, and never cancel one halfway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/centralized-crm' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check deployment secrets
+        env:
+          HAS_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_HOST" ] || missing="$missing DEPLOY_HOST"
+          [ -n "$DEPLOY_USER" ] || missing="$missing DEPLOY_USER"
+          [ "$HAS_SSH_KEY" = "true" ] || missing="$missing DEPLOY_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see deploy/README.md)"
+            exit 1
+          fi
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the server's current host key."
+            ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host crm-server
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload release
+        id: upload
+        run: |
+          RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          # Ship exactly the committed files (no node_modules, no .env) straight from the runner.
+          git archive --format=tar.gz HEAD \
+            | ssh crm-server "mkdir -p '$DEPLOY_PATH/releases/$RELEASE' && tar -xzf - -C '$DEPLOY_PATH/releases/$RELEASE'"
+
+      - name: Install, migrate, switch & health check
+        run: |
+          ssh crm-server "bash '$DEPLOY_PATH/releases/${{ steps.upload.outputs.release }}/deploy/deploy.sh' '$DEPLOY_PATH' '${{ steps.upload.outputs.release }}'"
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
