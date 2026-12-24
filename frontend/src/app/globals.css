@@ -42,6 +42,16 @@
   --grid-header: oklch(0.97 0.005 260);
   --grid-row-hover: oklch(0.975 0.01 264);
   --grid-row-selected: oklch(0.95 0.03 264);
+  /* Choropleth ramp: one hue, light -> dark (steps 100-600 of the blue chart ramp).
+     map-0 is "no data" and recedes toward the surface. */
+  --map-0: oklch(0.955 0.004 260);
+  --map-1: #cde2fb;
+  --map-2: #9ec5f4;
+  --map-3: #6da7ec;
+  --map-4: #3987e5;
+  --map-5: #256abf;
+  --map-6: #184f95;
+  --map-stroke: oklch(1 0 0);
 }
 
 .dark {
@@ -81,6 +91,15 @@
   --grid-header: oklch(0.22 0.014 265);
   --grid-row-hover: oklch(0.23 0.02 264);
   --grid-row-selected: oklch(0.27 0.04 264);
+  /* Dark surface: the same ramp re-stepped so "near zero" recedes and high values brighten. */
+  --map-0: oklch(0.26 0.012 265);
+  --map-1: #104281;
+  --map-2: #1c5cab;
+  --map-3: #256abf;
+  --map-4: #3987e5;
+  --map-5: #6da7ec;
+  --map-6: #9ec5f4;
+  --map-stroke: oklch(0.21 0.015 265);
 }
 
 @theme inline {

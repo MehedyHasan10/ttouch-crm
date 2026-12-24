@@ -5,6 +5,7 @@ import {
   History,
   LayoutDashboard,
   LifeBuoy,
+  Map,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -30,7 +31,10 @@ export interface NavGroup {
 export const NAVIGATION: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, permissions: ['dashboard.view'] }],
+    items: [
+      { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, permissions: ['dashboard.view'] },
+      { title: 'Heatmap', href: '/heatmap', icon: Map, permissions: ['dashboard.view'] },
+    ],
   },
   {
     label: 'CRM',

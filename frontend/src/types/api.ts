@@ -598,6 +598,43 @@ export interface WhatsAppTestResult {
   messageId: string | null;
 }
 
+/* ───────── Geographic heatmap ───────── */
+
+export interface DistrictStats {
+  district: string;
+  division: string;
+  customers: number;
+  orders: number;
+  cancelledOrders: number;
+  revenue: string;
+  issues: number;
+  /** Of `orders`, how many were placed by reading the address rather than a recorded district. */
+  inferredOrders: number;
+}
+
+export interface GeoSummary {
+  districts: DistrictStats[];
+  totals: {
+    customers: number;
+    orders: number;
+    cancelledOrders: number;
+    revenue: string;
+    issues: number;
+    districtsWithNoOrders: number;
+  };
+  coverage: {
+    ordersRecorded: number;
+    ordersInferred: number;
+    /** Has an address, but no district could be read from it. */
+    ordersUnplaced: number;
+    ordersNoAddress: number;
+    totalOrders: number;
+    inferEnabled: boolean;
+  };
+  unmapped: { name: string; orders: number; issues: number; revenue: string }[];
+  range: { from: string; to: string } | null;
+}
+
 export interface FilterOptions {
   districts: string[];
   divisions: string[];

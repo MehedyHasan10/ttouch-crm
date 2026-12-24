@@ -20,6 +20,7 @@ import type {
   DeliveryLensSettings,
   DuplicateGroup,
   FilterOptions,
+  GeoSummary,
   ImportBatch,
   ImportMode,
   ImportModuleFields,
@@ -174,6 +175,7 @@ export const importService = {
 
 export const dashboardService = {
   summary: (q: QueryParams) => api.get<ApiItem<DashboardSummary>>('/dashboard', q),
+  geo: (q: QueryParams) => api.get<ApiItem<GeoSummary>>('/dashboard/geo', q),
 };
 
 export const reportService = {

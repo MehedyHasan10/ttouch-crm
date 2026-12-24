@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizePhone, phoneSearchFragment } from '../../src/utils/phone';
 import { parseDate, formatDate } from '../../src/utils/date';
 import { calculateCod, parseMoney, Decimal } from '../../src/utils/money';
-import { normalizeLocation } from '../../src/utils/bd-geo';
+import { districtFromAddress, normalizeLocation } from '../../src/utils/bd-geo';
 import { decideCustomerMatch } from '../../src/services/customer-identity.service';
 import { mainRowSchema } from '../../src/validators/record.validator';
 
@@ -134,5 +134,32 @@ describe('mainRowSchema', () => {
     expect(result.success).toBe(false);
     const fields = result.error!.issues.map((i) => i.path[0]);
     expect(fields).toEqual(expect.arrayContaining(['date', 'invoice', 'quantity', 'price', 'phone']));
+  });
+});
+
+describe('districtFromAddress', () => {
+  it.each([
+    // The district usually closes a Bangladeshi address, so the last name in the string wins.
+    ['Sheba Bhaban, Dhaka road, Tangail Sadar.', 'Tangail'],
+    ['Jalalcity, Derai Chandpur Sunamgonj', 'Sunamganj'],
+    // Legacy spellings resolve to the modern district.
+    ['Friends park, holding no 1698, Halishahar, Chittagong', 'Chattogram'],
+    ['comilla cantonment', 'Cumilla'],
+    ['bogra sadar', 'Bogura'],
+    // Punctuation inside the name must not block the match.
+    ["Hotel road, Cox's Bazar", "Cox's Bazar"],
+    ['Village: mokimabhad\nThana : hajigonj\nDistrict: Chandpur', 'Chandpur'],
+  ])('reads %j as %s', (address, expected) => {
+    expect(districtFromAddress(address)).toBe(expected);
+  });
+
+  it.each([
+    // Whole words only: a neighbourhood that merely starts like a district is not one.
+    ['Bosila, west Dhanmondi, Block A-Road-7, Mohammadpur'],
+    ['House 471 (3rd Floor) Lane 8, Baridhara DOHS'],
+    ['Sector 4 Road 10 and house 37'],
+    [''],
+  ])('returns null for %j', (address) => {
+    expect(districtFromAddress(address)).toBeNull();
   });
 });

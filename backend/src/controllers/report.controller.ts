@@ -2,15 +2,29 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { dateRangeQuery } from '../validators/list.validator';
 import { dashboardSummary } from '../services/dashboard.service';
+import { geoSummary } from '../services/geo.service';
 import { getReport, REPORT_TYPES } from '../services/report.service';
 import { writeAudit } from '../services/audit.service';
 import { buildWorkbook, safeFileName, streamExport } from '../utils/spreadsheet';
 import { prisma } from '../config/prisma';
 
+/** `infer=false` restricts the map to districts actually recorded on the sale. */
+const geoQuery = dateRangeQuery.extend({
+  infer: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+});
+
 export const dashboardController = {
   summary: async (req: Request, res: Response) => {
     const q = dateRangeQuery.parse(req.query);
     res.json({ data: await dashboardSummary(q.dateFrom, q.dateTo) });
+  },
+  // The heatmap defaults to all time, so an absent range means "no filter" rather than the last 30 days.
+  geo: async (req: Request, res: Response) => {
+    const q = geoQuery.parse(req.query);
+    res.json({ data: await geoSummary(q.dateFrom, q.dateTo, q.infer) });
   },
 };
 
