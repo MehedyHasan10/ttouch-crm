@@ -121,6 +121,7 @@ export function buildIssueWhere(q: Partial<IssueListQuery>, currentUserId?: stri
   if (date) and.push({ date });
   if (q.status?.length) and.push({ status: { in: q.status as IssueStatus[] } });
   if (q.priority?.length) and.push({ priority: { in: q.priority as IssuePriority[] } });
+  if (q.agent?.length) and.push({ sale: { agent: { in: q.agent } } });
   if (q.hasInvoice === 'yes') and.push({ saleId: { not: null } });
   if (q.hasInvoice === 'no') and.push({ saleId: null });
   if (q.assignedTo === 'unassigned') and.push({ assignedToId: null });

@@ -38,6 +38,7 @@ const MAIN_SORT: Record<string, (dir: Prisma.SortOrder) => Prisma.SaleOrderByWit
   district: (dir) => ({ deliveryDistrict: dir }),
   division: (dir) => ({ deliveryDivision: dir }),
   note: (dir) => ({ note: dir }),
+  agent: (dir) => ({ agent: dir }),
   discount: (dir) => ({ discount: dir }),
   issueCount: (dir) => ({ issues: { _count: dir } }),
   createdAt: (dir) => ({ createdAt: dir }),
@@ -57,6 +58,7 @@ export function buildMainWhere(q: Partial<MainListQuery>): Prisma.SaleWhereInput
         { deliveryDistrict: { contains: s, mode: 'insensitive' } },
         { deliveryDivision: { contains: s, mode: 'insensitive' } },
         { note: { contains: s, mode: 'insensitive' } },
+        { agent: { contains: s, mode: 'insensitive' } },
         { customer: { OR: [...customerSearchConditions(s), { ld: { contains: s, mode: 'insensitive' } }, { riskCheck: { contains: s, mode: 'insensitive' } }] } },
         { issues: { some: { OR: [{ issue: { contains: s, mode: 'insensitive' } }, { cr: { contains: s, mode: 'insensitive' } }] } } },
       ],
@@ -67,6 +69,7 @@ export function buildMainWhere(q: Partial<MainListQuery>): Prisma.SaleWhereInput
   if (q.district?.length) and.push({ deliveryDistrict: { in: q.district } });
   if (q.division?.length) and.push({ deliveryDivision: { in: q.division } });
   if (q.isdOsd?.length) and.push({ deliveryIsdOsd: { in: q.isdOsd } });
+  if (q.agent?.length) and.push({ agent: { in: q.agent } });
   if (q.riskCheck?.length) and.push({ customer: { riskCheck: { in: q.riskCheck } } });
   if (q.hasIssue === 'yes') and.push({ issues: { some: {} } });
   if (q.hasIssue === 'no') and.push({ issues: { none: {} } });
@@ -179,7 +182,7 @@ export async function updateMain(id: string, input: MainUpdateInput, actor: Acto
     }
 
     // Order fields.
-    const saleKeys = ['date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'cod', 'note', 'address', 'district', 'division', 'isdOsd'] as const;
+    const saleKeys = ['date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'cod', 'note', 'agent', 'address', 'district', 'division', 'isdOsd'] as const;
     if (saleKeys.some((k) => input[k] !== undefined)) {
       const { warning } = await applySaleUpdate(
         tx,
@@ -194,6 +197,7 @@ export async function updateMain(id: string, input: MainUpdateInput, actor: Acto
           discount: input.discount,
           cod: input.cod,
           note: input.note,
+          agent: input.agent,
           delivery: { address: input.address, district: input.district, division: input.division, isdOsd: input.isdOsd },
         },
         actor,

@@ -7,7 +7,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { ISSUE_PRIORITY, ISSUE_STATUS } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
+import { AgentBadge, IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
 import type { Issue, IssuePriority, IssueStatus } from '@/types/api';
 
 const required = (label: string) => (v: string) => (v.trim() ? null : `${label} is required`);
@@ -84,6 +84,15 @@ export function issueColumns(actions: IssueColumnActions): ColumnDef<Issue, unkn
       size: 120,
       meta: { label: 'Invoice' },
       cell: ({ row }) => (row.original.invoice ? <span className="font-medium">{row.original.invoice}</span> : muted),
+    },
+    {
+      id: 'agent',
+      accessorKey: 'agent',
+      header: 'Agent',
+      size: 100,
+      enableSorting: false,
+      meta: { label: 'Agent' },
+      cell: ({ row }) => <AgentBadge value={row.original.agent} />,
     },
     {
       id: 'cr',

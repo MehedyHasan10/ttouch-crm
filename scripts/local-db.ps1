@@ -17,7 +17,16 @@ switch ($Action) {
   'start' {
     & $pgCtl.FullName status -D $data *> $null
     if ($LASTEXITCODE -eq 0) { Write-Host "Local CRM database is already running on port $port."; break }
-    & $pgCtl.FullName start -w -D $data -l $log -o "-p $port -c listen_addresses=127.0.0.1"
+    # Start detached (own hidden window) so this script returns instead of staying attached to PostgreSQL.
+    Start-Process -FilePath $pgCtl.FullName -WindowStyle Hidden -ArgumentList @(
+      'start', '-D', "`"$data`"", '-l', "`"$log`"", '-o', "`"-p $port -c listen_addresses=127.0.0.1`""
+    )
+    for ($i = 0; $i -lt 30; $i++) {
+      Start-Sleep -Seconds 1
+      & $pgCtl.FullName status -D $data *> $null
+      if ($LASTEXITCODE -eq 0) { Write-Host "Local CRM database started on port $port."; break }
+    }
+    if ($LASTEXITCODE -ne 0) { throw "The database did not start. See $log" }
   }
   'stop' { & $pgCtl.FullName stop -D $data -m fast }
   'status' { & $pgCtl.FullName status -D $data }

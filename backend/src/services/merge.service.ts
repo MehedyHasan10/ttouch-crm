@@ -81,6 +81,7 @@ export async function executeMerge(input: z.infer<typeof mergeSchema>, actor: Ac
       }
 
       await tx.customerIdAlias.updateMany({ where: { customerId: { in: mergedIds } }, data: { customerId: survivor.id } });
+      await tx.riskCheck.updateMany({ where: { customerId: { in: mergedIds } }, data: { customerId: survivor.id } });
       // Retired Customer IDs keep resolving to the survivor (imports, lookups, search).
       for (const m of merged) await tx.customerIdAlias.create({ data: { alias: m.customerId, customerId: survivor.id } });
 

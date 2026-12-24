@@ -34,6 +34,7 @@ const baseList = paginationQuery.extend({
 });
 
 export const mainListQuery = baseList.extend({
+  agent: csvList(),
   district: csvList(),
   division: csvList(),
   riskCheck: csvList(),
@@ -60,6 +61,7 @@ export type CustomerListQuery = z.infer<typeof customerListQuery>;
 
 export const saleListQuery = baseList.extend({
   customerRef: z.string().max(64).optional(),
+  agent: csvList(),
   district: csvList(),
   division: csvList(),
   isdOsd: csvList(['ISD', 'OSD'] as const),
@@ -79,6 +81,7 @@ export const issueListQuery = baseList.extend({
   priority: csvList(ISSUE_PRIORITIES),
   hasInvoice: yesNo,
   assignedTo: z.string().max(64).optional(),
+  agent: csvList(),
 });
 export type IssueListQuery = z.infer<typeof issueListQuery>;
 

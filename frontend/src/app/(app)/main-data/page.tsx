@@ -33,6 +33,7 @@ import type { MainRecord } from '@/types/api';
 
 interface Filters {
   dates: DateRange;
+  agent: string[];
   district: string[];
   division: string[];
   riskCheck: string[];
@@ -47,7 +48,7 @@ interface Filters {
   maxQuantity?: string;
 }
 
-const NO_FILTERS: Filters = { dates: {}, district: [], division: [], riskCheck: [], isdOsd: [], issueStatus: [] };
+const NO_FILTERS: Filters = { dates: {}, agent: [], district: [], division: [], riskCheck: [], isdOsd: [], issueStatus: [] };
 
 export default function MainDataPage() {
   const { can } = useAuth();
@@ -72,6 +73,7 @@ export default function MainDataPage() {
     sortDir: table.query.sortDir,
     dateFrom: filters.dates.from,
     dateTo: filters.dates.to,
+    agent: filters.agent,
     district: filters.district,
     division: filters.division,
     riskCheck: filters.riskCheck,
@@ -203,6 +205,9 @@ export default function MainDataPage() {
             />
             {options.riskChecks.length > 0 && (
               <MultiSelectFilter label="Risk Check" options={options.riskChecks} value={filters.riskCheck} onChange={(riskCheck) => setFilters({ riskCheck })} />
+            )}
+            {options.agents.length > 0 && (
+              <MultiSelectFilter label="Agent" options={options.agents} value={filters.agent} onChange={(agent) => setFilters({ agent })} />
             )}
             <MoreFilters
               activeCount={moreActive}

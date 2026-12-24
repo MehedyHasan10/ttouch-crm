@@ -100,6 +100,7 @@ model User {
   importBatches       ImportBatch[]
   assignedIssues      Issue[]         @relation("IssueAssignee")
   merges              CustomerMerge[]
+  riskChecks          RiskCheck[]
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
 
@@ -139,24 +140,29 @@ model Setting {
 // ──────────────────────────── Customers ────────────────────────────
 
 model Customer {
-  id         String            @id @default(cuid())
-  customerId String            @unique
-  name       String
+  id              String            @id @default(cuid())
+  customerId      String            @unique
+  name            String
   /// Current primary phone, normalized to 01XXXXXXXXX. Mirrors the primary CustomerPhone row.
-  phone      String            @unique
-  address    String            @default("")
-  ld         String            @default("")
-  riskCheck  String            @default("")
-  isdOsd     IsdOsd?
-  district   String            @default("")
-  division   String            @default("")
-  phones     CustomerPhone[]
-  addresses  CustomerAddress[]
-  aliases    CustomerIdAlias[]
-  sales      Sale[]
-  issues     Issue[]
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  phone           String            @unique
+  address         String            @default("")
+  ld              String            @default("")
+  riskCheck       String            @default("")
+  /// Summary of the latest Delivery Lens courier check (full results live in RiskCheck).
+  riskCheckedAt   DateTime?
+  riskSuccessRate Float?
+  riskFraudCount  Int?
+  isdOsd          IsdOsd?
+  district        String            @default("")
+  division        String            @default("")
+  phones          CustomerPhone[]
+  addresses       CustomerAddress[]
+  aliases         CustomerIdAlias[]
+  riskChecks      RiskCheck[]
+  sales           Sale[]
+  issues          Issue[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   @@index([district])
   @@index([division])
@@ -165,6 +171,27 @@ model Customer {
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_name_trgm_idx")
   @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_phone_trgm_idx")
   @@index([customerId(ops: raw("gin_trgm_ops"))], type: Gin, map: "Customer_customerId_trgm_idx")
+}
+
+/// One courier-history lookup for a customer (Delivery Lens). `result` keeps the provider's full response data.
+model RiskCheck {
+  id          String   @id @default(cuid())
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  phone       String
+  provider    String   @default("DELIVERY_LENS")
+  risk        String   @default("")
+  total       Int      @default(0)
+  success     Int      @default(0)
+  cancel      Int      @default(0)
+  successRate Float    @default(0)
+  fraudCount  Int      @default(0)
+  result      Json
+  checkedById String?
+  checkedBy   User?    @relation(fields: [checkedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([customerId, createdAt])
 }
 
 /// Every phone number ever associated with a customer. A phone belongs to at most one customer.
@@ -248,6 +275,8 @@ model Sale {
   deliveryDistrict String   @default("")
   deliveryDivision String   @default("")
   deliveryIsdOsd   IsdOsd?
+  /// Agent who handled the order (free text, e.g. initials; "Cancelled" in legacy sheets).
+  agent            String   @default("")
   issues           Issue[]
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -256,6 +285,7 @@ model Sale {
   @@index([date])
   @@index([createdAt])
   @@index([deliveryDistrict])
+  @@index([agent])
   @@index([invoice(ops: raw("gin_trgm_ops"))], type: Gin, map: "Sale_invoice_trgm_idx")
 }
 

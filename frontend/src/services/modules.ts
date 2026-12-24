@@ -14,7 +14,10 @@ import type {
   CustomerListItem,
   CustomerPhone,
   CustomerProfile,
+  CustomerWhatsApp,
   DashboardSummary,
+  DeliveryLensResult,
+  DeliveryLensSettings,
   DuplicateGroup,
   FilterOptions,
   ImportBatch,
@@ -29,17 +32,23 @@ import type {
   MainRecord,
   MergePreview,
   MergeRecord,
+  MvpCustomer,
   Paginated,
   PermissionGroup,
   PotentialDuplicate,
   Report,
   ReportType,
+  RiskCheckDetail,
+  RiskCheckSummary,
   Role,
   Sale,
   SaleDetail,
   SalesSummary,
   SessionInfo,
   UserRecord,
+  WhatsAppSendResult,
+  WhatsAppSettings,
+  WhatsAppTestResult,
 } from '@/types/api';
 
 export type ExportFormat = 'xlsx' | 'csv';
@@ -104,6 +113,12 @@ export const customerService = {
   merge: (body: { survivorId: string; mergeIds: string[]; reason: string; fields?: Record<string, string | null> }) =>
     api.post<ApiItem<{ customer: Customer; movedSales: number; movedIssues: number; mergeId: string }>>('/customers/merge', body),
   merges: (customerRef?: string) => api.get<ApiItem<MergeRecord[]>>('/customers/merges', { customerRef }),
+  mvp: (q: QueryParams) => api.get<Paginated<MvpCustomer>>('/customers/mvp', q),
+  riskChecks: (id: string, checkId?: string) =>
+    api.get<ApiItem<{ check: RiskCheckDetail | null; history: RiskCheckSummary[] }>>(`/customers/${id}/risk-check`, { checkId }),
+  runRiskCheck: (id: string) => api.post<ApiItem<{ customer: Customer; check: RiskCheckDetail }>>(`/customers/${id}/risk-check`),
+  whatsapp: (id: string) => api.get<ApiItem<CustomerWhatsApp>>(`/customers/${id}/whatsapp`),
+  sendWhatsapp: (id: string, body: { templateId?: string; body?: string }) => api.post<ApiItem<WhatsAppSendResult>>(`/customers/${id}/whatsapp`, body),
 };
 
 /* ───────── Sales ───────── */
@@ -193,6 +208,13 @@ export const auditService = {
 export const settingsService = {
   get: () => api.get<ApiItem<AppSettings>>('/settings'),
   update: (body: Partial<Pick<AppSettings, 'organizationName' | 'customerIdPrefix' | 'customerIdStart'>>) => api.patch<ApiItem<AppSettings>>('/settings', body),
+  deliveryLens: () => api.get<ApiItem<DeliveryLensSettings>>('/settings/delivery-lens'),
+  updateDeliveryLens: (body: { url?: string; token?: string; clearToken?: boolean }) =>
+    api.patch<ApiItem<DeliveryLensSettings>>('/settings/delivery-lens', body),
+  testDeliveryLens: (phone: string) => api.post<ApiItem<DeliveryLensResult>>('/settings/delivery-lens/test', { phone }),
+  whatsapp: () => api.get<ApiItem<WhatsAppSettings>>('/settings/whatsapp'),
+  updateWhatsapp: (body: Record<string, unknown>) => api.patch<ApiItem<WhatsAppSettings>>('/settings/whatsapp', body),
+  testWhatsapp: (body: { phone: string; body?: string }) => api.post<ApiItem<WhatsAppTestResult>>('/settings/whatsapp/test', body),
 };
 
 export const metaService = {

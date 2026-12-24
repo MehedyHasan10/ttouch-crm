@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
-import { IsdOsdBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge } from '@/components/shared/badges';
 import type { Sale } from '@/types/api';
 
 type AmountField = 'price' | 'dc' | 'advance' | 'discount';
@@ -153,6 +153,14 @@ export function saleColumns(actions: SaleColumnActions): ColumnDef<Sale, unknown
       size: 180,
       meta: { label: 'Note', editor: { type: 'textarea' } },
       cell: ({ row }) => <span title={row.original.note}>{row.original.note || muted}</span>,
+    },
+    {
+      id: 'agent',
+      accessorKey: 'agent',
+      header: 'Agent',
+      size: 100,
+      meta: { label: 'Agent', editor: { type: 'text', placeholder: 'e.g. RX' } },
+      cell: ({ row }) => <AgentBadge value={row.original.agent} />,
     },
     {
       id: 'deliveryAddress',

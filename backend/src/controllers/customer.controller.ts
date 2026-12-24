@@ -2,10 +2,13 @@ import type { Request, Response } from 'express';
 import { idList, idParam } from '../validators/fields';
 import { customerCreateSchema, customerUpdateSchema, mergePreviewSchema, mergeSchema } from '../validators/record.validator';
 import { auditListQuery, customerListQuery, exportBody, issueListQuery, saleListQuery } from '../validators/list.validator';
+import { whatsappSendSchema } from '../validators/whatsapp.validator';
 import * as customers from '../services/customer.service';
 import * as sales from '../services/sale.service';
 import * as issues from '../services/issue.service';
 import * as merge from '../services/merge.service';
+import * as deliveryLens from '../services/delivery-lens.service';
+import * as whatsapp from '../services/whatsapp.service';
 import { listAuditLogs } from '../services/audit.service';
 import { exportCustomerHistory, exportModule } from '../services/export.service';
 import { badRequest } from '../utils/http-error';
@@ -75,4 +78,22 @@ export const customerController = {
   },
   merges: async (req: Request, res: Response) =>
     res.json({ data: await merge.listMerges(typeof req.query.customerRef === 'string' ? req.query.customerRef : undefined) }),
+  mvp: async (req: Request, res: Response) => res.json(await customers.listMvpCustomers(customerListQuery.parse(req.query))),
+  riskChecks: async (req: Request, res: Response) => {
+    const checkId = typeof req.query.checkId === 'string' ? req.query.checkId.slice(0, 64) : undefined;
+    res.json({ data: await deliveryLens.getCustomerRiskChecks(id(req), checkId) });
+  },
+  runRiskCheck: async (req: Request, res: Response) => {
+    const data = await deliveryLens.runCustomerRiskCheck(id(req), req.actor!);
+    res.json({ data, message: `Risk check complete: ${data.check.risk}` });
+  },
+  whatsapp: async (req: Request, res: Response) => res.json({ data: await whatsapp.getCustomerWhatsApp(id(req)) }),
+  sendWhatsapp: async (req: Request, res: Response) => {
+    const data = await whatsapp.sendWhatsAppMessage(id(req), whatsappSendSchema.parse(req.body), req.actor!);
+    res.json({
+      data,
+      // In link mode the browser still has to open WhatsApp, so the wording stays honest.
+      message: data.provider === 'link' ? 'Opening WhatsApp…' : `Message sent to +${data.to}`,
+    });
+  },
 };

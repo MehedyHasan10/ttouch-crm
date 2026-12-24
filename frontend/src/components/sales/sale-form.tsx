@@ -55,6 +55,7 @@ const schema = z
     advance: money('Advance'),
     discount: money('Discount'),
     note: z.string().max(2000),
+    agent: z.string().max(100),
     deliveryAddress: z.string().max(500),
     deliveryDistrict: z.string().max(100),
     deliveryDivision: z.string().max(100),
@@ -90,6 +91,7 @@ const empty = (): FormValues => ({
   advance: '',
   discount: '',
   note: '',
+  agent: '',
   deliveryAddress: '',
   deliveryDistrict: '',
   deliveryDivision: '',
@@ -110,6 +112,7 @@ function fromSale(s: Sale): FormValues {
     advance: m(s.advance),
     discount: m(s.discount),
     note: s.note,
+    agent: s.agent,
     deliveryAddress: s.deliveryAddress,
     deliveryDistrict: s.deliveryDistrict,
     deliveryDivision: s.deliveryDivision,
@@ -119,7 +122,7 @@ function fromSale(s: Sale): FormValues {
 
 /** Fields the update endpoint accepts; edits send only the dirty ones. */
 const SALE_FIELDS = [
-  'customerRef', 'date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'note',
+  'customerRef', 'date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'note', 'agent',
   'deliveryAddress', 'deliveryDistrict', 'deliveryDivision', 'deliveryIsdOsd',
 ] as const;
 /** Optional amounts: a cleared value means zero (the API ignores blanks on update). */
@@ -465,7 +468,15 @@ export function SaleForm({ open, onOpenChange, sale, onSaved }: Props) {
                   {cod === null ? '—' : <span className={Number(cod) < 0 ? 'text-destructive' : ''}>{formatCurrency(cod)}</span>}
                 </div>
               </FormField>
-              <FormField label="Note" htmlFor="sale-note" error={errors.note?.message} className="sm:col-span-4">
+              <FormField label="Agent" htmlFor="sale-agent" error={errors.agent?.message} hint="Who handled the order">
+                <Input {...field('agent')} list="sale-agent-options" placeholder="e.g. RX" />
+                <datalist id="sale-agent-options">
+                  {options.agentNames.map((a) => (
+                    <option key={a} value={a} />
+                  ))}
+                </datalist>
+              </FormField>
+              <FormField label="Note" htmlFor="sale-note" error={errors.note?.message} className="sm:col-span-3">
                 <Textarea {...field('note')} rows={2} />
               </FormField>
             </FormGrid>

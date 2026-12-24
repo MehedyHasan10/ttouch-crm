@@ -136,6 +136,20 @@ describe('Parallel processing', () => {
   });
 });
 
+describe('Agent column', () => {
+  it('imports Agent and keeps it when an Update upload leaves the cell blank', async () => {
+    const header = 'Date,Invoice,Name,Phone No,Quantity,Price,Agent';
+    await runImport(admin, 'main', 'agent.csv', [header, '01/12/2026,AGT-1,Agent Customer,01733330000,1,500,RX'].join('\n'));
+    expect((await prisma.sale.findUniqueOrThrow({ where: { invoice: 'AGT-1' } })).agent).toBe('RX');
+
+    const { batch } = await runImport(admin, 'main', 'agent-update.csv', [header, '01/12/2026,AGT-1,Agent Customer,01733330000,1,600,'].join('\n'), 'UPDATE');
+    expect(batch.counts.UPDATED).toBe(1);
+    const sale = await prisma.sale.findUniqueOrThrow({ where: { invoice: 'AGT-1' } });
+    expect(sale.agent).toBe('RX');
+    expect(sale.price.toFixed(2)).toBe('600.00');
+  });
+});
+
 describe('Module uploads', () => {
   it('imports customers, skipping existing ones', async () => {
     const csv = ['Name,Phone,District', 'Existing,01700000001,Dhaka', 'New Person,01999999999,Sylhet'].join('\n');
@@ -156,7 +170,7 @@ describe('Module uploads', () => {
     expect(xlsx.status).toBe(200);
     const csv = await admin.get('/imports/templates/main?format=csv');
     expect(csv.text.replace('﻿', '').trim()).toBe(
-      'Customer ID,Date,Invoice,Name,Address,Phone No,Quantity,Price,DC,Advance,COD,LD,CR,Issue,Risk Check,ISD/OSD,District,Division,Note,Discount',
+      'Customer ID,Date,Invoice,Name,Address,Phone No,Quantity,Price,DC,Advance,COD,LD,CR,Issue,Risk Check,ISD/OSD,District,Division,Note,Discount,Agent',
     );
   });
 });

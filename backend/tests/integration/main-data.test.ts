@@ -145,4 +145,21 @@ describe('Main Data Management', () => {
     expect(await prisma.issue.count()).toBe(0);
     expect(await prisma.customer.count({ where: { customerId: 'CID100001' } })).toBe(1);
   });
+  it('stores the agent of each order, filters by it and edits it inline', async () => {
+    const a = await admin.post('/main-records', { ...baseRow, phone: '01998887777', invoice: 'AG-1', agent: 'RX' });
+    expect(a.status).toBe(201);
+    expect(a.body.data.agent).toBe('RX');
+    await admin.post('/main-records', { ...baseRow, phone: '01998887777', invoice: 'AG-2', agent: 'Cancelled' });
+
+    const cancelled = await admin.get('/main-records?agent=Cancelled');
+    expect(cancelled.body.data.map((r: { invoice: string }) => r.invoice)).toEqual(['AG-2']);
+
+    const edited = await admin.patch(`/main-records/${a.body.data.id}`, { agent: 'MK' });
+    expect(edited.body.data.agent).toBe('MK');
+
+    const options = await admin.get('/meta/filter-options');
+    expect(options.body.data.agents).toEqual(expect.arrayContaining(['Cancelled', 'MK']));
+    const customers = await admin.get('/customers?search=01998887777');
+    expect(customers.body.data[0].lastAgent).toBe('Cancelled');
+  });
 });

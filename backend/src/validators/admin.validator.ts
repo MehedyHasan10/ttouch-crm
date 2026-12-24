@@ -67,3 +67,26 @@ export const settingsUpdateSchema = z
   })
   .partial();
 export type SettingsUpdateInput = z.infer<typeof settingsUpdateSchema>;
+
+export const deliveryLensUpdateSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .url('Enter a valid URL')
+    .refine((v) => v.startsWith('https://'), 'The API URL must start with https://')
+    .optional(),
+  token: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^[!-~]+$/, 'The token contains invalid characters')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  clearToken: z.boolean().optional(),
+});
+export type DeliveryLensUpdateInput = z.infer<typeof deliveryLensUpdateSchema>;
+
+export const deliveryLensTestSchema = z.object({
+  phone: z.string().trim().min(1, 'Enter a phone number to test with').max(30),
+});

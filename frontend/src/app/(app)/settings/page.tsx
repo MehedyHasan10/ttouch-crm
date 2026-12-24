@@ -19,6 +19,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { applyFieldErrors, DetailList, FormField, FormGrid } from '@/components/shared/form-field';
 import { NoAccess } from '@/components/admin/no-access';
+import { DeliveryLensCard } from '@/components/settings/delivery-lens-card';
+import { WhatsAppCard } from '@/components/settings/whatsapp-card';
 import type { AppSettings } from '@/types/api';
 
 const APP_VERSION = '1.0.0';
@@ -113,108 +115,113 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Organization details and how new Customer IDs are generated." />
+      <PageHeader title="Settings" description="Organization details, how new Customer IDs are generated, and the Delivery Lens and WhatsApp connections." />
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="text-muted-foreground size-4" /> Organization
-              </CardTitle>
-              <CardDescription>Shown in the sidebar and on exported files.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {settingsQuery.isLoading ? (
-                <Skeleton className="h-9 w-full" />
-              ) : (
-                <FormField label="Organization name" htmlFor="org-name" required error={errors.organizationName?.message}>
-                  <Input id="org-name" aria-invalid={!!errors.organizationName} {...register('organizationName')} />
-                </FormField>
-              )}
-            </CardContent>
-          </Card>
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="text-muted-foreground size-4" /> Organization
+                </CardTitle>
+                <CardDescription>Shown in the sidebar and on exported files.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {settingsQuery.isLoading ? (
+                  <Skeleton className="h-9 w-full" />
+                ) : (
+                  <FormField label="Organization name" htmlFor="org-name" required error={errors.organizationName?.message}>
+                    <Input id="org-name" aria-invalid={!!errors.organizationName} {...register('organizationName')} />
+                  </FormField>
+                )}
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Fingerprint className="text-muted-foreground size-4" /> Customer ID format
-              </CardTitle>
-              <CardDescription>New customers get a unique ID made of a prefix and a number, e.g. CID100001.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {settingsQuery.isLoading ? (
-                <Skeleton className="h-24 w-full" />
-              ) : (
-                <>
-                  <FormGrid>
-                    <FormField label="Prefix" htmlFor="cid-prefix" required error={errors.customerIdPrefix?.message} hint="Letters, numbers or “-”; must start with a letter.">
-                      <Input
-                        id="cid-prefix"
-                        aria-invalid={!!errors.customerIdPrefix}
-                        className="font-mono uppercase"
-                        maxLength={10}
-                        {...prefixField}
-                        onChange={(e) => {
-                          e.target.value = e.target.value.toUpperCase().replace(/\s/g, '');
-                          void prefixField.onChange(e);
-                        }}
-                      />
-                    </FormField>
-                    <FormField label="Starting number" htmlFor="cid-start" required error={errors.customerIdStart?.message} hint="1 – 899,999,999">
-                      <Input id="cid-start" inputMode="numeric" aria-invalid={!!errors.customerIdStart} className="font-mono tabular" {...register('customerIdStart')} />
-                    </FormField>
-                  </FormGrid>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Fingerprint className="text-muted-foreground size-4" /> Customer ID format
+                </CardTitle>
+                <CardDescription>New customers get a unique ID made of a prefix and a number, e.g. CID100001.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {settingsQuery.isLoading ? (
+                  <Skeleton className="h-24 w-full" />
+                ) : (
+                  <>
+                    <FormGrid>
+                      <FormField label="Prefix" htmlFor="cid-prefix" required error={errors.customerIdPrefix?.message} hint="Letters, numbers or “-”; must start with a letter.">
+                        <Input
+                          id="cid-prefix"
+                          aria-invalid={!!errors.customerIdPrefix}
+                          className="font-mono uppercase"
+                          maxLength={10}
+                          {...prefixField}
+                          onChange={(e) => {
+                            e.target.value = e.target.value.toUpperCase().replace(/\s/g, '');
+                            void prefixField.onChange(e);
+                          }}
+                        />
+                      </FormField>
+                      <FormField label="Starting number" htmlFor="cid-start" required error={errors.customerIdStart?.message} hint="1 – 899,999,999">
+                        <Input id="cid-start" inputMode="numeric" aria-invalid={!!errors.customerIdStart} className="font-mono tabular" {...register('customerIdStart')} />
+                      </FormField>
+                    </FormGrid>
 
-                  <div className="bg-muted/40 grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-muted-foreground text-xs">Next Customer ID (saved settings)</p>
-                      <p className="font-mono text-lg font-semibold">{saved?.nextCustomerId ?? '—'}</p>
+                    <div className="bg-muted/40 grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+                      <div>
+                        <p className="text-muted-foreground text-xs">Next Customer ID (saved settings)</p>
+                        <p className="font-mono text-lg font-semibold">{saved?.nextCustomerId ?? '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs">{idChanged ? 'Next Customer ID after saving' : 'Format preview'}</p>
+                        <p className="font-mono text-lg font-semibold">
+                          {preview ? (
+                            <>
+                              {preview.id}
+                              {!preview.exact && <span className="text-muted-foreground ml-1.5 font-sans text-xs font-normal">or higher</span>}
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground font-sans text-sm font-normal">Enter a valid prefix and number</span>
+                          )}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-muted-foreground text-xs">{idChanged ? 'Next Customer ID after saving' : 'Format preview'}</p>
-                      <p className="font-mono text-lg font-semibold">
-                        {preview ? (
-                          <>
-                            {preview.id}
-                            {!preview.exact && <span className="text-muted-foreground ml-1.5 font-sans text-xs font-normal">or higher</span>}
-                          </>
-                        ) : (
-                          <span className="text-muted-foreground font-sans text-sm font-normal">Enter a valid prefix and number</span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
 
-                  <ul className="text-muted-foreground space-y-1.5 text-sm">
-                    <li className="flex gap-2">
-                      <Info className="mt-0.5 size-4 shrink-0" />
-                      Each prefix keeps its own sequence. Switching back to a prefix you used before continues where it left off.
-                    </li>
-                    <li className="flex gap-2">
-                      <Info className="mt-0.5 size-4 shrink-0" />
-                      Numbers only move forward. Lowering the starting number never reuses an ID, and IDs already taken (for example by imported customers) are skipped.
-                    </li>
-                    <li className="flex gap-2">
-                      <Info className="mt-0.5 size-4 shrink-0" />
-                      Existing Customer IDs are never changed — only customers created after saving use the new format.
-                    </li>
-                  </ul>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                    <ul className="text-muted-foreground space-y-1.5 text-sm">
+                      <li className="flex gap-2">
+                        <Info className="mt-0.5 size-4 shrink-0" />
+                        Each prefix keeps its own sequence. Switching back to a prefix you used before continues where it left off.
+                      </li>
+                      <li className="flex gap-2">
+                        <Info className="mt-0.5 size-4 shrink-0" />
+                        Numbers only move forward. Lowering the starting number never reuses an ID, and IDs already taken (for example by imported customers) are skipped.
+                      </li>
+                      <li className="flex gap-2">
+                        <Info className="mt-0.5 size-4 shrink-0" />
+                        Existing Customer IDs are never changed — only customers created after saving use the new format.
+                      </li>
+                    </ul>
+                  </>
+                )}
+              </CardContent>
+            </Card>
 
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" disabled={!isDirty || isSubmitting} onClick={() => saved && reset(toForm(saved))}>
-              Discard changes
-            </Button>
-            <Button type="submit" disabled={!isDirty || isSubmitting}>
-              {isSubmitting ? <Loader2 className="animate-spin" /> : <Save />}
-              Save settings
-            </Button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" disabled={!isDirty || isSubmitting} onClick={() => saved && reset(toForm(saved))}>
+                Discard changes
+              </Button>
+              <Button type="submit" disabled={!isDirty || isSubmitting}>
+                {isSubmitting ? <Loader2 className="animate-spin" /> : <Save />}
+                Save settings
+              </Button>
+            </div>
+          </form>
+
+          <DeliveryLensCard />
+          <WhatsAppCard />
+        </div>
 
         <Card>
           <CardHeader>

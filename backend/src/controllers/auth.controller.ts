@@ -5,6 +5,7 @@ import { changePasswordSchema, loginSchema, profileUpdateSchema } from '../valid
 import { clearAuthCookies, setAuthCookies } from '../utils/cookies';
 import { clientIp } from '../middlewares/authenticate';
 import { getSettings } from '../services/settings.service';
+import { isWhatsAppConfigured } from '../services/whatsapp.service';
 
 const meta = (req: Request) => ({ ip: clientIp(req), userAgent: req.get('user-agent') ?? '' });
 
@@ -33,8 +34,8 @@ export async function logout(req: Request, res: Response) {
 }
 
 export async function me(req: Request, res: Response) {
-  const settings = await getSettings();
-  res.json({ data: { ...auth.publicUser(req.user!), organizationName: settings.organizationName } });
+  const [settings, whatsappEnabled] = await Promise.all([getSettings(), isWhatsAppConfigured()]);
+  res.json({ data: { ...auth.publicUser(req.user!), organizationName: settings.organizationName, whatsappEnabled } });
 }
 
 export async function updateMe(req: Request, res: Response) {

@@ -20,9 +20,11 @@ export function useFilterOptions() {
       districts: toOptions(districts),
       divisions: toOptions(divisions),
       riskChecks: toOptions(data?.riskChecks ?? []),
+      agents: toOptions(data?.agents ?? []),
       districtNames: districts,
       divisionNames: divisions,
       riskCheckNames: data?.riskChecks ?? [],
+      agentNames: data?.agents ?? [],
     };
   }, [data]);
 }

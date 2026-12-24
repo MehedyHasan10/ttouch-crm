@@ -44,6 +44,7 @@ const schema = z
     district: z.string().max(100),
     division: z.string().max(100),
     note: z.string().max(2000),
+    agent: z.string().max(100),
   })
   .superRefine((v, ctx) => {
     const cod = calculateCod(v.price, v.dc, v.advance, v.discount);
@@ -71,6 +72,7 @@ const EMPTY: FormValues = {
   district: '',
   division: '',
   note: '',
+  agent: '',
 };
 
 function fromRecord(r: MainRecord): FormValues {
@@ -94,6 +96,7 @@ function fromRecord(r: MainRecord): FormValues {
     district: r.district,
     division: r.division,
     note: r.note,
+    agent: r.agent,
   };
 }
 
@@ -293,7 +296,10 @@ export function MainRecordForm({ open, onOpenChange, record, onSaved }: Props) {
                   {cod === null ? '—' : <span className={Number(cod) < 0 ? 'text-destructive' : ''}>{formatCurrency(cod)}</span>}
                 </div>
               </FormField>
-              <FormField label="Note" htmlFor="main-note" error={errors.note?.message} className="sm:col-span-4">
+              <FormField label="Agent" htmlFor="main-agent" error={errors.agent?.message} hint="Who handled the order">
+                <Input {...field('agent')} list="agent-options" placeholder="e.g. RX" />
+              </FormField>
+              <FormField label="Note" htmlFor="main-note" error={errors.note?.message} className="sm:col-span-3">
                 <Textarea {...field('note')} rows={2} />
               </FormField>
             </FormGrid>
@@ -312,6 +318,7 @@ export function MainRecordForm({ open, onOpenChange, record, onSaved }: Props) {
 
           <datalist id="district-options">{options.districtNames.map((d) => <option key={d} value={d} />)}</datalist>
           <datalist id="division-options">{options.divisionNames.map((d) => <option key={d} value={d} />)}</datalist>
+          <datalist id="agent-options">{options.agentNames.map((d) => <option key={d} value={d} />)}</datalist>
           <datalist id="risk-options">{options.riskCheckNames.map((d) => <option key={d} value={d} />)}</datalist>
         </form>
 

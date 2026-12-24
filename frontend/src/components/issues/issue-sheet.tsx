@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DetailList } from '@/components/shared/form-field';
-import { IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
+import { AgentBadge, IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
 import type { Issue, IssueStatus } from '@/types/api';
 
 const QUICK_ACTIONS: { status: IssueStatus; label: string; icon: LucideIcon; showWhen: IssueStatus[] }[] = [
@@ -114,6 +114,7 @@ export function IssueSheet({
                     },
                     { label: 'Name', value: issue.customerName },
                     { label: 'Phone No', value: <span className="font-mono">{issue.customerPhone}</span> },
+                    { label: 'Agent (invoice)', value: <AgentBadge value={issue.agent} /> },
                     {
                       label: 'Invoice',
                       value: issue.invoice ? (

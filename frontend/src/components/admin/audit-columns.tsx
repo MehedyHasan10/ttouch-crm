@@ -14,6 +14,8 @@ const ACTION_TONES: Record<string, Tone> = {
   UPDATE: 'info',
   DELETE: 'destructive',
   MERGE: 'warning',
+  RISK_CHECK: 'warning',
+  TEST: 'muted',
   IMPORT: 'muted',
   EXPORT: 'muted',
   LOGIN: 'secondary',

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Crown,
   FileSpreadsheet,
   History,
   LayoutDashboard,
@@ -36,6 +37,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { title: 'Main Data', href: '/main-data', icon: FileSpreadsheet, permissions: ['main.view'] },
       { title: 'Customers', href: '/customers', icon: Users, permissions: ['customers.view'] },
+      { title: 'MVP Customers', href: '/mvp-customers', icon: Crown, permissions: ['customers.view'] },
       { title: 'Sales', href: '/sales', icon: ShoppingBag, permissions: ['sales.view'] },
       { title: 'Issues', href: '/issues', icon: LifeBuoy, permissions: ['issues.view'] },
     ],

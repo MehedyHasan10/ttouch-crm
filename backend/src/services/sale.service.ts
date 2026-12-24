@@ -104,6 +104,7 @@ export interface InsertSaleArgs extends SaleAmounts {
   date: Date;
   invoice: string;
   note?: string;
+  agent?: string;
   delivery: DeliveryInput;
 }
 
@@ -131,6 +132,7 @@ export async function insertSale(
       discount: args.discount ?? 0,
       cod,
       note: args.note ?? '',
+      agent: args.agent ?? '',
       ...delivery,
     },
   });
@@ -154,7 +156,7 @@ export async function insertSale(
 }
 
 export const SALE_AUDIT_FIELDS = [
-  'customerId', 'date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'cod', 'note',
+  'customerId', 'date', 'invoice', 'quantity', 'price', 'dc', 'advance', 'discount', 'cod', 'note', 'agent',
   'deliveryAddress', 'deliveryDistrict', 'deliveryDivision', 'deliveryIsdOsd',
 ];
 
@@ -202,6 +204,7 @@ export async function applySaleUpdate(
     discount: amounts.discount,
     cod,
     ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.agent !== undefined ? { agent: input.agent } : {}),
     ...(d.address !== undefined ? { deliveryAddress: d.address } : {}),
     ...(d.district !== undefined ? { deliveryDistrict: loc.district } : {}),
     ...(d.division !== undefined || (d.district && loc.division) ? { deliveryDivision: loc.division } : {}),
@@ -287,6 +290,7 @@ const SALE_SORT: Record<string, (dir: Prisma.SortOrder) => Prisma.SaleOrderByWit
   discount: (dir) => ({ discount: dir }),
   cod: (dir) => ({ cod: dir }),
   note: (dir) => ({ note: dir }),
+  agent: (dir) => ({ agent: dir }),
   deliveryDistrict: (dir) => ({ deliveryDistrict: dir }),
   createdAt: (dir) => ({ createdAt: dir }),
 };
@@ -321,6 +325,7 @@ export function buildSaleWhere(q: Partial<SaleListQuery>): Prisma.SaleWhereInput
       OR: [
         { invoice: { contains: q.search, mode: 'insensitive' } },
         { note: { contains: q.search, mode: 'insensitive' } },
+        { agent: { contains: q.search, mode: 'insensitive' } },
         { deliveryAddress: { contains: q.search, mode: 'insensitive' } },
         { customer: { OR: customerSearchConditions(q.search) } },
       ],
@@ -332,6 +337,7 @@ export function buildSaleWhere(q: Partial<SaleListQuery>): Prisma.SaleWhereInput
   if (q.district?.length) and.push({ deliveryDistrict: { in: q.district } });
   if (q.division?.length) and.push({ deliveryDivision: { in: q.division } });
   if (q.isdOsd?.length) and.push({ deliveryIsdOsd: { in: q.isdOsd } });
+  if (q.agent?.length) and.push({ agent: { in: q.agent } });
   const quantity = rangeFilter(q.minQuantity, q.maxQuantity);
   if (quantity) and.push({ quantity });
   const price = rangeFilter(q.minPrice, q.maxPrice);

@@ -1,5 +1,7 @@
-# Test every push and pull request; deploy pushes to `main` to the production server.
-# Server setup and the required secrets are described in deploy/README.md.
+# TTouch CRM | .github/workflows/deploy.yml
+# The server uses its existing main checkout, environment files and PM2 processes.
+# In this repository set VPS_HOST, VPS_USER, VPS_SSH_KEY and optionally VPS_PORT.
+# VPS_HOST_FINGERPRINT can pin the server's SSH host key (not the user's login key).
 name: CI & Deploy
 
 on:
@@ -91,78 +93,103 @@ jobs:
           npm run build
 
   deploy:
-    name: Deploy to server
+    name: Deploy TTouch CRM to VPS
     needs: test
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     environment: production
-    # Never run two deployments at the same time, and never cancel one halfway.
     concurrency:
-      group: deploy-production
+      group: ttouch-crm-production
       cancel-in-progress: false
 
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/centralized-crm' }}
-
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Check deployment secrets
+      - name: Check the CRM deployment secrets
         env:
-          HAS_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          HAS_HOST: ${{ secrets.VPS_HOST != '' || secrets.DEPLOY_HOST != '' }}
+          HAS_USER: ${{ secrets.VPS_USER != '' || secrets.DEPLOY_USER != '' }}
+          HAS_KEY: ${{ secrets.VPS_SSH_KEY != '' || secrets.DEPLOY_SSH_KEY != '' }}
         run: |
           missing=""
-          [ -n "$DEPLOY_HOST" ] || missing="$missing DEPLOY_HOST"
-          [ -n "$DEPLOY_USER" ] || missing="$missing DEPLOY_USER"
-          [ "$HAS_SSH_KEY" = "true" ] || missing="$missing DEPLOY_SSH_KEY"
+          [ "$HAS_HOST" = true ] || missing="$missing VPS_HOST"
+          [ "$HAS_USER" = true ] || missing="$missing VPS_USER"
+          [ "$HAS_KEY" = true ] || missing="$missing VPS_SSH_KEY"
           if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing (see deploy/README.md)"
+            echo "::error::Add these secrets to the CRM repository or its production environment:$missing"
             exit 1
           fi
 
-      - name: Configure SSH
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the server's current host key."
-            ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          fi
-          chmod 600 ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<EOF
-          Host crm-server
-            HostName $DEPLOY_HOST
-            User $DEPLOY_USER
-            Port $DEPLOY_PORT
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            StrictHostKeyChecking yes
-            ServerAliveInterval 30
-          EOF
+      - name: Update the CRM checkout, build, migrate and restart
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST || secrets.DEPLOY_HOST }}
+          username: ${{ secrets.VPS_USER || secrets.DEPLOY_USER }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || secrets.DEPLOY_PORT || '22' }}
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          command_timeout: 30m
+          script: |
+            set -eu
+            export GIT_TERMINAL_PROMPT=0
+            app=/var/www/ttouch-crm
+            expected='${{ github.sha }}'
+            api=ttouch-crm-api
+            web=ttouch-crm-web
 
-      - name: Upload release
-        id: upload
-        run: |
-          RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
-          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
-          # Ship exactly the committed files (no node_modules, no .env) straight from the runner.
-          git archive --format=tar.gz HEAD \
-            | ssh crm-server "mkdir -p '$DEPLOY_PATH/releases/$RELEASE' && tar -xzf - -C '$DEPLOY_PATH/releases/$RELEASE'"
+            fail() { echo "CRM deployment stopped. $*" >&2; exit 1; }
+            cd "$app"
+            [ "$(git rev-parse --show-toplevel)" = "$app" ] || fail "Check the CRM checkout path."
+            [ "$(git branch --show-current)" = main ] || fail "The VPS checkout must be on main."
+            git diff --quiet HEAD -- || fail "Review local changes to tracked files on the VPS."
+            for tool in node npm pm2 curl; do
+              command -v "$tool" >/dev/null || fail "$tool is unavailable in the SSH session."
+            done
+            for service in "$api" "$web"; do
+              pm2 describe "$service" >/dev/null 2>&1 || fail "PM2 cannot find $service for the SSH user."
+            done
 
-      - name: Install, migrate, switch & health check
-        run: |
-          ssh crm-server "bash '$DEPLOY_PATH/releases/${{ steps.upload.outputs.release }}/deploy/deploy.sh' '$DEPLOY_PATH' '${{ steps.upload.outputs.release }}'"
+            # Fast-forward to the exact revision that passed CI. Ignore a superseded run.
+            git fetch --quiet --no-tags origin main
+            if [ "$(git rev-parse FETCH_HEAD)" != "$expected" ]; then
+              echo "This run no longer matches origin/main. No deployment was made."
+              exit 0
+            fi
+            git merge-base --is-ancestor HEAD "$expected" || fail "The server has separate commits."
+            git merge --ff-only "$expected"
 
-      - name: Clean up SSH key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
+            cd "$app/backend"
+            npm ci --include=dev --no-audit --no-fund
+            npm run db:generate
+            npm run build
+
+            cd "$app/frontend"
+            npm ci --include=dev --no-audit --no-fund
+            BACKEND_URL=http://127.0.0.1:5015 NEXT_TELEMETRY_DISABLED=1 npm run build
+
+            cd "$app/backend"
+            npm run db:migrate
+            pm2 restart "$api"
+            curl -fsS --max-time 6 --retry 10 --retry-delay 2 --retry-connrefused \
+              -o /dev/null http://127.0.0.1:5015/api/v1/health
+
+            cd "$app/frontend"
+            pm2 restart "$web"
+            # Read only the existing web process's port. Never log the PM2 environment.
+            web_port=$(pm2 jlist | node -e '
+              const fs = require("fs");
+              const list = JSON.parse(fs.readFileSync(0, "utf8"));
+              const proc = list.find(p => p.name === "ttouch-crm-web");
+              if (!proc || proc.pm2_env.status !== "online") process.exit(1);
+              const env = proc.pm2_env;
+              const args = Array.isArray(env.args) ? env.args.join(" ") : String(env.args || "");
+              const match = args.match(/(?:^|\s)(?:-p|--port)(?:\s+|=)(\d+)(?:\s|$)/);
+              const port = match ? match[1] : env.PORT;
+              if (port && /^\d+$/.test(String(port))) process.stdout.write(String(port));
+            ')
+            if [ -n "$web_port" ]; then
+              curl -fsS --max-time 8 --retry 10 --retry-delay 2 --retry-connrefused \
+                -o /dev/null "http://127.0.0.1:$web_port/"
+            else
+              echo "PM2 reports the web process online. No explicit web port was available for an HTTP check."
+            fi
+            echo "TTouch CRM deployed at $expected."

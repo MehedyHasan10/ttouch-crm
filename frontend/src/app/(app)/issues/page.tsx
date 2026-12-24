@@ -8,6 +8,7 @@ import { issueService } from '@/services/modules';
 import { errorMessage, type QueryParams } from '@/services/api-client';
 import { useAuth } from '@/providers/auth-provider';
 import { useTableState } from '@/hooks/use-table-state';
+import { useFilterOptions } from '@/hooks/use-filter-options';
 import { pluralize } from '@/lib/format';
 import { ISSUE_STATUS } from '@/lib/constants';
 import { Button } from '@/components/ui/button';
@@ -32,9 +33,10 @@ interface Filters {
   priority: string[];
   hasInvoice?: string;
   assignedTo?: string;
+  agent: string[];
 }
 
-const NO_FILTERS: Filters = { dates: {}, status: [], priority: [] };
+const NO_FILTERS: Filters = { dates: {}, status: [], priority: [], agent: [] };
 const STATUSES = Object.keys(ISSUE_STATUS) as IssueStatus[];
 /** Columns whose id differs from the API field. */
 const API_FIELD: Record<string, string> = { assignedTo: 'assignedToId' };
@@ -44,6 +46,7 @@ const SUMMARY_FIELDS = ['status', 'priority', 'assignedTo', 'date'];
 export default function IssuesPage() {
   const { can, user } = useAuth();
   const queryClient = useQueryClient();
+  const filterOptions = useFilterOptions();
   const table = useTableState({ id: 'issues', defaultSort: { id: 'date', desc: true } });
   const [filters, setFiltersRaw] = React.useState<Filters>(NO_FILTERS);
   const [formOpen, setFormOpen] = React.useState(false);
@@ -81,6 +84,7 @@ export default function IssuesPage() {
     priority: filters.priority,
     hasInvoice: filters.hasInvoice,
     assignedTo: filters.assignedTo,
+    agent: filters.agent,
   };
   const filterParams: QueryParams = { ...scopeParams, sortBy: table.query.sortBy, sortDir: table.query.sortDir };
   // Status counts are always shown for every status, so the summary ignores the status filter.
@@ -251,6 +255,9 @@ export default function IssuesPage() {
             <DateRangeFilter value={filters.dates} onChange={(dates) => setFilters({ dates })} />
             <MultiSelectFilter label="Status" options={STATUS_OPTIONS} value={filters.status} onChange={(status) => setFilters({ status })} />
             <MultiSelectFilter label="Priority" options={PRIORITY_OPTIONS} value={filters.priority} onChange={(priority) => setFilters({ priority })} />
+            {filterOptions.agents.length > 0 && (
+              <MultiSelectFilter label="Agent" options={filterOptions.agents} value={filters.agent} onChange={(agent) => setFilters({ agent })} />
+            )}
             <SelectFilter
               label="Invoice"
               value={filters.hasInvoice}

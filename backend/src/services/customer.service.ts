@@ -95,7 +95,15 @@ export async function customerTotals(ids: string[]) {
       _count: { _all: true },
     }),
   ]);
+  // Agent of each customer's most recent order.
+  const latest = await prisma.sale.findMany({
+    where: { customerId: { in: ids } },
+    orderBy: [{ customerId: 'asc' }, { date: 'desc' }, { salesNo: 'desc' }],
+    distinct: ['customerId'],
+    select: { customerId: true, agent: true },
+  });
   const map = new Map(ids.map((id) => [id, emptyTotals()]));
+  for (const l of latest) map.get(l.customerId)!.lastAgent = l.agent;
   for (const s of sales) {
     Object.assign(map.get(s.customerId)!, {
       totalOrders: s._count._all,
@@ -111,7 +119,7 @@ export async function customerTotals(ids: string[]) {
 }
 
 function emptyTotals() {
-  return { totalOrders: 0, totalQuantity: 0, totalOrderValue: '0.00', totalCod: '0.00', lastOrderDate: '', totalIssues: 0, openIssues: 0 };
+  return { totalOrders: 0, totalQuantity: 0, totalOrderValue: '0.00', totalCod: '0.00', lastOrderDate: '', lastAgent: '', totalIssues: 0, openIssues: 0 };
 }
 
 export async function listCustomers(q: CustomerListQuery): Promise<Paginated<unknown>> {
@@ -128,6 +136,74 @@ export async function listCustomers(q: CustomerListQuery): Promise<Paginated<unk
   const totals = await customerTotals(rows.map((r) => r.id));
   return {
     data: rows.map((c) => ({ ...customerDto(c), ...totals.get(c.id)! })),
+    meta: buildMeta(q.page, q.pageSize, total),
+  };
+}
+
+/* ───────────────────────── MVP customers ───────────────────────── */
+
+/** Orders whose Agent column marks them as cancelled are not counted as paid. */
+const CANCELLED_AGENT = '%cancel%';
+
+const MVP_SORT: Record<string, string> = {
+  totalPaid: '"totalPaid"',
+  totalOrders: '"totalOrders"',
+  cancelledOrders: '"cancelledOrders"',
+  lastOrderDate: '"lastOrderDate"',
+  customerId: 'c."customerId"',
+  name: 'c."name"',
+  phone: 'c."phone"',
+  address: 'c."address"',
+  district: 'c."district"',
+  riskCheck: 'c."riskCheck"',
+  riskSuccessRate: 'c."riskSuccessRate"',
+};
+
+/**
+ * Customers ranked by what they have paid: Price + DC − Discount (= Advance + COD) over their orders,
+ * excluding cancelled orders. Accepts the same search and filters as the customer list.
+ */
+export async function listMvpCustomers(q: CustomerListQuery): Promise<Paginated<unknown>> {
+  const where = buildCustomerWhere(q);
+  const filtered = Object.keys(where).length > 0;
+  const ids = filtered ? (await prisma.customer.findMany({ where, select: { id: true } })).map((c) => c.id) : null;
+  const total = ids ? ids.length : await prisma.customer.count();
+  if (total === 0) return { data: [], meta: buildMeta(q.page, q.pageSize, 0) };
+
+  const sortColumn = MVP_SORT[q.sortBy ?? ''] ?? MVP_SORT.totalPaid;
+  const dir = q.sortBy && MVP_SORT[q.sortBy] ? (q.sortDir === 'asc' ? 'ASC' : 'DESC') : 'DESC';
+  const ranked = await prisma.$queryRaw<{ id: string; totalOrders: number; cancelledOrders: number; totalPaid: string; lastOrderDate: Date | null }[]>`
+    SELECT c."id",
+           COALESCE(s.orders, 0)::int AS "totalOrders",
+           COALESCE(s.cancelled, 0)::int AS "cancelledOrders",
+           COALESCE(s.paid, 0)::numeric(16, 2) AS "totalPaid",
+           s.last_date AS "lastOrderDate"
+    FROM "Customer" c
+    LEFT JOIN (
+      SELECT "customerId",
+             COUNT(*) AS orders,
+             COUNT(*) FILTER (WHERE "agent" ILIKE ${CANCELLED_AGENT}) AS cancelled,
+             SUM("price" + "dc" - "discount") FILTER (WHERE "agent" NOT ILIKE ${CANCELLED_AGENT}) AS paid,
+             MAX("date") AS last_date
+      FROM "Sale"
+      GROUP BY "customerId"
+    ) s ON s."customerId" = c."id"
+    ${ids ? Prisma.sql`WHERE c."id" = ANY(${ids}::text[])` : Prisma.empty}
+    ORDER BY ${Prisma.raw(sortColumn)} ${Prisma.raw(dir)} NULLS LAST, c."id" DESC
+    LIMIT ${q.pageSize}::int OFFSET ${(q.page - 1) * q.pageSize}::int`;
+
+  const customers = await prisma.customer.findMany({ where: { id: { in: ranked.map((r) => r.id) } } });
+  const byId = new Map(customers.map((c) => [c.id, c]));
+  return {
+    data: ranked
+      .filter((r) => byId.has(r.id))
+      .map((r) => ({
+        ...customerDto(byId.get(r.id)!),
+        totalOrders: r.totalOrders,
+        cancelledOrders: r.cancelledOrders,
+        totalPaid: moneyString(r.totalPaid),
+        lastOrderDate: formatDate(r.lastOrderDate),
+      })),
     meta: buildMeta(q.page, q.pageSize, total),
   };
 }
@@ -439,17 +515,19 @@ export async function checkPotentialDuplicates(input: { name?: string; phone?: s
 /* ───────────────────────── Filter options ───────────────────────── */
 
 export async function customerFilterOptions() {
-  const [districts, divisions, risks, saleDistricts] = await Promise.all([
+  const [districts, divisions, risks, saleDistricts, agents] = await Promise.all([
     prisma.customer.findMany({ where: { district: { not: '' } }, distinct: ['district'], select: { district: true }, orderBy: { district: 'asc' } }),
     prisma.customer.findMany({ where: { division: { not: '' } }, distinct: ['division'], select: { division: true }, orderBy: { division: 'asc' } }),
     prisma.customer.findMany({ where: { riskCheck: { not: '' } }, distinct: ['riskCheck'], select: { riskCheck: true }, orderBy: { riskCheck: 'asc' } }),
     prisma.sale.findMany({ where: { deliveryDistrict: { not: '' } }, distinct: ['deliveryDistrict'], select: { deliveryDistrict: true } }),
+    prisma.sale.groupBy({ by: ['agent'], where: { agent: { not: '' } }, orderBy: { agent: 'asc' } }),
   ]);
   const allDistricts = new Set([...districts.map((d) => d.district), ...saleDistricts.map((d) => d.deliveryDistrict)]);
   return {
     districts: [...allDistricts].sort((a, b) => a.localeCompare(b)),
     divisions: divisions.map((d) => d.division),
     riskChecks: risks.map((r) => r.riskCheck),
+    agents: agents.map((a) => a.agent),
   };
 }
 

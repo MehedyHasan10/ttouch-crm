@@ -17,6 +17,7 @@ export const REPORTS: ReportMeta[] = [
   { type: 'sales-by-district', label: 'Sales by district', group: 'Sales', description: 'Order value and orders by delivery district.', period: false },
   { type: 'sales-by-division', label: 'Sales by division', group: 'Sales', description: 'Order value and orders by delivery division.', period: false },
   { type: 'sales-by-zone', label: 'Sales by ISD/OSD', group: 'Sales', description: 'Inside Dhaka (ISD) versus outside Dhaka (OSD) deliveries.', period: false },
+  { type: 'sales-by-agent', label: 'Sales by agent', group: 'Sales', description: 'Orders and order value per agent (including cancelled orders marked in the Agent column).', period: false },
   { type: 'top-customers', label: 'Top customers', group: 'Customers', description: 'Customers ranked by order value in the period (top 100).', period: false },
   { type: 'customer-growth', label: 'Customer growth', group: 'Customers', description: 'New customer profiles and the running total over time.', period: true },
   { type: 'issues-by-status', label: 'Issues by status', group: 'Issues', description: 'Issues logged in the period by current status and priority.', period: false },

@@ -84,6 +84,7 @@ export function actionTone(action: string): 'success' | 'info' | 'destructive' |
     case 'DELETE':
       return 'destructive';
     case 'MERGE':
+    case 'RISK_CHECK':
       return 'warning';
     case 'EXPORT':
       return 'muted';

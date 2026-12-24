@@ -8,7 +8,9 @@ import { normalizePhone, PHONE_HINT } from '@/lib/phone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { IsdOsdBadge, RiskBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge } from '@/components/shared/badges';
+import { RiskCheckValue } from '@/components/risk/risk-check';
+import { WhatsAppSend } from '@/components/whatsapp/whatsapp-send';
 import type { CustomerListItem } from '@/types/api';
 
 const required = (label: string) => (v: string) => (v.trim() ? null : `${label} is required`);
@@ -19,6 +21,8 @@ export interface CustomerColumnActions {
   onDelete: (row: CustomerListItem) => void;
   canEdit: boolean;
   canDelete: boolean;
+  /** WhatsApp is on; adds the Send Message column. */
+  showWhatsApp?: boolean;
 }
 
 /** Customer Management columns: profile fields (inline-editable) followed by order/issue totals. */
@@ -65,9 +69,10 @@ export function customerColumns(actions: CustomerColumnActions): ColumnDef<Custo
       id: 'riskCheck',
       accessorKey: 'riskCheck',
       header: 'Risk Check',
-      size: 110,
-      meta: { label: 'Risk Check', editor: { type: 'text' } },
-      cell: ({ row }) => <RiskBadge value={row.original.riskCheck} />,
+      size: 150,
+      // Click the value for the full Delivery Lens result, ▶ to run a new check.
+      meta: { label: 'Risk Check' },
+      cell: ({ row }) => <RiskCheckValue customer={row.original} compact />,
     },
     {
       id: 'isdOsd',
@@ -118,6 +123,15 @@ export function customerColumns(actions: CustomerColumnActions): ColumnDef<Custo
       cell: ({ row }) => (row.original.lastOrderDate ? <span className="tabular">{formatDate(row.original.lastOrderDate)}</span> : dash),
     },
     {
+      id: 'lastAgent',
+      accessorKey: 'lastAgent',
+      header: 'Last agent',
+      size: 104,
+      enableSorting: false,
+      meta: { label: 'Last agent' },
+      cell: ({ row }) => <AgentBadge value={row.original.lastAgent} />,
+    },
+    {
       id: 'totalIssues',
       accessorKey: 'totalIssues',
       header: 'Issues',
@@ -150,6 +164,19 @@ export function customerColumns(actions: CustomerColumnActions): ColumnDef<Custo
       meta: { label: 'Updated At' },
       cell: ({ row }) => <span className="tabular text-xs">{formatDateTime(row.original.updatedAt)}</span>,
     },
+    ...(actions.showWhatsApp
+      ? [
+          {
+            id: 'whatsapp',
+            header: 'Send Message',
+            size: 110,
+            enableSorting: false,
+            enableResizing: false,
+            meta: { label: 'Send Message', align: 'center' },
+            cell: ({ row }) => <WhatsAppSend customer={row.original} />,
+          } satisfies ColumnDef<CustomerListItem, unknown>,
+        ]
+      : []),
     {
       id: 'actions',
       size: 48,

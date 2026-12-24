@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DetailList } from '@/components/shared/form-field';
-import { IsdOsdBadge, IssueStatusBadge, RiskBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge, IssueStatusBadge, RiskBadge } from '@/components/shared/badges';
 import type { MainRecord } from '@/types/api';
 
 export function MainRecordSheet({
@@ -60,6 +60,7 @@ export function MainRecordSheet({
                     { label: 'Advance', value: formatCurrency(record.advance) },
                     { label: 'Discount', value: formatCurrency(record.discount) },
                     { label: 'COD', value: <span className="font-semibold">{formatCurrency(record.cod)}</span> },
+                    { label: 'Agent', value: <AgentBadge value={record.agent} /> },
                     { label: 'Note', value: record.note, wide: true },
                   ]}
                 />

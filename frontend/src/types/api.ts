@@ -43,6 +43,8 @@ export interface CurrentUser {
   roleName: string;
   permissions: string[];
   organizationName?: string;
+  /** WhatsApp is on and usable, so the Send buttons are shown. */
+  whatsappEnabled?: boolean;
 }
 
 export interface SessionInfo {
@@ -84,6 +86,7 @@ export interface MainRecord {
   division: string;
   note: string;
   discount: string;
+  agent: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -98,6 +101,10 @@ export interface Customer {
   address: string;
   ld: string;
   riskCheck: string;
+  /** Set when the risk came from a Delivery Lens check. */
+  riskCheckedAt: string | null;
+  riskSuccessRate: number | null;
+  riskFraudCount: number | null;
   isdOsd: IsdOsd | null;
   district: string;
   division: string;
@@ -111,11 +118,88 @@ export interface CustomerTotals {
   totalOrderValue: string;
   totalCod: string;
   lastOrderDate: string;
+  lastAgent: string;
   totalIssues: number;
   openIssues: number;
 }
 
 export type CustomerListItem = Customer & CustomerTotals;
+
+export interface MvpCustomer extends Customer {
+  totalOrders: number;
+  cancelledOrders: number;
+  /** Price + DC − Discount over non-cancelled orders. */
+  totalPaid: string;
+  lastOrderDate: string;
+}
+
+/* ───────── Delivery Lens risk checks ───────── */
+
+export interface FraudReport {
+  id: string;
+  name: string;
+  phone: string;
+  details: string;
+  consignmentId: string;
+  image: string;
+  categories: string[];
+  createdAt: string;
+}
+
+export interface CourierStat {
+  courier: string;
+  slug: string;
+  logo: string;
+  total: number;
+  success: number;
+  cancel: number;
+  successRate: number;
+  rating: string;
+  fraudFound: boolean;
+  fraudCount: number;
+  fraudMessage: string;
+  fraudReports: FraudReport[];
+}
+
+export interface DeliveryLensResult {
+  phone: string;
+  risk: string;
+  total: number;
+  success: number;
+  cancel: number;
+  successRate: number;
+  fraudFound: boolean;
+  fraudCount: number;
+  fraudMessage: string;
+  couriers: CourierStat[];
+}
+
+export interface RiskCheckSummary {
+  id: string;
+  phone: string;
+  provider: string;
+  risk: string;
+  total: number;
+  success: number;
+  cancel: number;
+  successRate: number;
+  fraudCount: number;
+  checkedBy: { id: string; name: string } | null;
+  createdAt: string;
+}
+
+export interface RiskCheckDetail extends RiskCheckSummary {
+  result: DeliveryLensResult;
+}
+
+export interface DeliveryLensSettings {
+  url: string;
+  defaultUrl: string;
+  tokenConfigured: boolean;
+  tokenPreview: string;
+  tokenUnreadable: boolean;
+  tokenUpdatedAt: string | null;
+}
 
 export interface CustomerPhone {
   id: string;
@@ -206,6 +290,7 @@ export interface Sale {
   discount: string;
   cod: string;
   note: string;
+  agent: string;
   deliveryAddress: string;
   deliveryDistrict: string;
   deliveryDivision: string;
@@ -242,6 +327,8 @@ export interface Issue {
   customerPhone: string;
   saleRef: string | null;
   invoice: string;
+  /** Agent of the linked invoice. */
+  agent: string;
   date: string;
   cr: string;
   issue: string;
@@ -370,6 +457,7 @@ export type ReportType =
   | 'sales-by-district'
   | 'sales-by-division'
   | 'sales-by-zone'
+  | 'sales-by-agent'
   | 'top-customers'
   | 'issues-by-status'
   | 'issues-by-period'
@@ -442,10 +530,77 @@ export interface AppSettings {
   customerIdPrefix: string;
   customerIdStart: number;
   nextCustomerId: string;
+  deliveryLensConfigured: boolean;
+  whatsappConfigured: boolean;
+}
+
+/* ───────── WhatsApp ───────── */
+
+export type WhatsAppProvider = 'link' | 'cloud';
+
+export interface WhatsAppTemplate {
+  id: string;
+  name: string;
+  body: string;
+  /** Meta-approved template name; only needed outside the 24-hour window. */
+  metaName: string;
+  isDefault: boolean;
+}
+
+export interface WhatsAppSettings {
+  enabled: boolean;
+  provider: WhatsAppProvider;
+  countryCode: string;
+  apiVersion: string;
+  phoneNumberId: string;
+  templates: WhatsAppTemplate[];
+  tokenConfigured: boolean;
+  tokenPreview: string;
+  tokenUnreadable: boolean;
+  tokenUpdatedAt: string | null;
+  /** The Send button is shown only when this is true. */
+  ready: boolean;
+  defaults: { countryCode: string; apiVersion: string; templates: WhatsAppTemplate[] };
+}
+
+/** Templates already rendered with one customer's values. */
+export interface CustomerWhatsApp {
+  enabled: boolean;
+  provider: WhatsAppProvider;
+  ready: boolean;
+  customerId: string;
+  name: string;
+  phone: string;
+  /** International digits, or null when the number is not a valid mobile. */
+  to: string | null;
+  templates: WhatsAppTemplate[];
+  variables: Record<string, string>;
+}
+
+export interface WhatsAppSendResult {
+  provider: WhatsAppProvider;
+  phone: string;
+  to: string;
+  body: string;
+  templateId: string | null;
+  templateName: string | null;
+  /** link provider: the URL the browser must open. */
+  link: string | null;
+  /** cloud provider: Meta's message id. */
+  messageId: string | null;
+}
+
+export interface WhatsAppTestResult {
+  provider: WhatsAppProvider;
+  to: string;
+  body: string;
+  link: string | null;
+  messageId: string | null;
 }
 
 export interface FilterOptions {
   districts: string[];
   divisions: string[];
   riskChecks: string[];
+  agents: string[];
 }

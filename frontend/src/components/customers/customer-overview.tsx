@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DetailList } from '@/components/shared/form-field';
-import { IsdOsdBadge, IssueStatusBadge, PriorityBadge, RiskBadge } from '@/components/shared/badges';
+import { IsdOsdBadge, IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
+import { RiskCheckValue } from '@/components/risk/risk-check';
 import { customerKeys, formatLocalDate } from './customer-utils';
 import type { CustomerProfile, IssueStatus } from '@/types/api';
 
@@ -75,7 +76,7 @@ export function CustomerOverview({ customer, onShowTab }: { customer: CustomerPr
               { label: 'Division', value: customer.division },
               { label: 'ISD/OSD', value: <IsdOsdBadge value={customer.isdOsd} /> },
               { label: 'LD', value: customer.ld },
-              { label: 'Risk Check', value: <RiskBadge value={customer.riskCheck} /> },
+              { label: 'Risk Check', value: <RiskCheckValue customer={customer} /> },
               {
                 label: 'Retired Customer IDs',
                 value: customer.aliases.length ? (

@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DetailList } from '@/components/shared/form-field';
-import { IsdOsdBadge, IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge, IssueStatusBadge, PriorityBadge } from '@/components/shared/badges';
 import type { Sale } from '@/types/api';
 
 /** Read-only view of a sale with its linked issues. */
@@ -78,6 +78,7 @@ export function SaleSheet({
                     { label: 'Advance', value: formatCurrency(record.advance) },
                     { label: 'Discount', value: formatCurrency(record.discount) },
                     { label: 'COD', value: <span className="font-semibold">{formatCurrency(record.cod)}</span> },
+                    { label: 'Agent', value: <AgentBadge value={record.agent} /> },
                     { label: 'Note', value: record.note, wide: true },
                   ]}
                 />

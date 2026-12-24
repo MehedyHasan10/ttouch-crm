@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
-import { IsdOsdBadge, RiskBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge, RiskBadge } from '@/components/shared/badges';
 import type { MainRecord } from '@/types/api';
 
 const required = (label: string) => (v: string) => (v.trim() ? null : `${label} is required`);
@@ -174,6 +174,14 @@ export function mainColumns(actions: MainColumnActions): ColumnDef<MainRecord, u
       size: 100,
       meta: { label: 'Discount', align: 'right', editor: { type: 'money', validate: money('Discount') } },
       cell: ({ row }) => formatMoney(row.original.discount),
+    },
+    {
+      id: 'agent',
+      accessorKey: 'agent',
+      header: 'Agent',
+      size: 100,
+      meta: { label: 'Agent', editor: { type: 'text', placeholder: 'e.g. RX' } },
+      cell: ({ row }) => <AgentBadge value={row.original.agent} />,
     },
     // Calculation inputs: available but hidden from the default view.
     {

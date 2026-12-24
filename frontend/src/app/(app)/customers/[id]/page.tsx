@@ -43,6 +43,7 @@ import { IsdOsdBadge, RiskBadge } from '@/components/shared/badges';
 import { CustomerForm } from '@/components/customers/customer-form';
 import { MergeDialog } from '@/components/customers/merge-dialog';
 import { CustomerOverview } from '@/components/customers/customer-overview';
+import { WhatsAppSend } from '@/components/whatsapp/whatsapp-send';
 import { CustomerSalesHistory } from '@/components/customers/customer-sales-history';
 import { CustomerIssueHistory } from '@/components/customers/customer-issue-history';
 import { CustomerAddressHistory } from '@/components/customers/customer-address-history';
@@ -192,6 +193,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
         customer={customer}
         actions={
           <>
+            <WhatsAppSend customer={customer} variant="button" />
             {can('customers.update') && (
               <Button variant="outline" onClick={() => setEditOpen(true)}>
                 <Pencil /> Edit

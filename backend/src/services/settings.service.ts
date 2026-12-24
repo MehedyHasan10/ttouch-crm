@@ -4,6 +4,8 @@ import type { ActorContext } from '../types';
 import type { SettingsUpdateInput } from '../validators/admin.validator';
 import { writeAudit } from './audit.service';
 import { peekNextCustomerNumber } from './customer-id.service';
+import { isDeliveryLensConfigured } from './delivery-lens.service';
+import { isWhatsAppConfigured } from './whatsapp.service';
 
 export interface AppSettings {
   organizationName: string;
@@ -36,8 +38,12 @@ export async function getSettings(db: Db = prisma): Promise<AppSettings> {
 
 export async function getSettingsView() {
   const settings = await getSettings();
-  const next = await peekNextCustomerNumber(settings.customerIdPrefix, settings.customerIdStart);
-  return { ...settings, nextCustomerId: `${settings.customerIdPrefix}${next}` };
+  const [next, deliveryLensConfigured, whatsappConfigured] = await Promise.all([
+    peekNextCustomerNumber(settings.customerIdPrefix, settings.customerIdStart),
+    isDeliveryLensConfigured(),
+    isWhatsAppConfigured(),
+  ]);
+  return { ...settings, nextCustomerId: `${settings.customerIdPrefix}${next}`, deliveryLensConfigured, whatsappConfigured };
 }
 
 export async function updateSettings(input: SettingsUpdateInput, actor: ActorContext) {

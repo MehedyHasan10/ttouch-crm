@@ -29,6 +29,12 @@ auditRoutes.get('/filters', can('audit.view'), meta.auditFilters);
 export const settingsRoutes = Router();
 settingsRoutes.get('/', settings.get);
 settingsRoutes.patch('/', can('settings.manage'), settings.update);
+settingsRoutes.get('/delivery-lens', can('settings.manage'), settings.deliveryLens);
+settingsRoutes.patch('/delivery-lens', can('settings.manage'), settings.updateDeliveryLens);
+settingsRoutes.post('/delivery-lens/test', can('settings.manage'), settings.testDeliveryLens);
+settingsRoutes.get('/whatsapp', can('settings.manage'), settings.whatsapp);
+settingsRoutes.patch('/whatsapp', can('settings.manage'), settings.updateWhatsapp);
+settingsRoutes.post('/whatsapp/test', can('settings.manage'), settings.testWhatsapp);
 
 export const metaRoutes = Router();
 metaRoutes.get('/filter-options', can('main.view', 'customers.view', 'sales.view', 'issues.view'), meta.filterOptions);

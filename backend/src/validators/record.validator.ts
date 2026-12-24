@@ -57,6 +57,7 @@ export const mainRowSchema = z.object({
   cr: text(100, 'CR'),
   issue: longText(2000, 'Issue'),
   note: longText(2000, 'Note'),
+  agent: text(100, 'Agent'),
 });
 export type MainRowInput = z.infer<typeof mainRowSchema>;
 
@@ -77,6 +78,7 @@ export const mainUpdateSchema = z
     cr: text(100, 'CR'),
     issue: longText(2000, 'Issue'),
     note: longText(2000, 'Note'),
+    agent: text(100, 'Agent'),
   })
   .partial()
   .strict();
@@ -157,6 +159,7 @@ export const saleCreateSchema = z
     invoice: invoiceRequired(),
     ...saleAmountFields,
     note: longText(2000, 'Note'),
+    agent: text(100, 'Agent'),
     deliveryAddress: longText(500, 'Delivery address'),
     deliveryDistrict: text(100, 'District'),
     deliveryDivision: text(100, 'Division'),
@@ -175,6 +178,7 @@ export const saleUpdateSchema = z
     invoice: invoiceRequired(),
     ...saleAmountFields,
     note: longText(2000, 'Note'),
+    agent: text(100, 'Agent'),
     deliveryAddress: longText(500, 'Delivery address'),
     deliveryDistrict: text(100, 'District'),
     deliveryDivision: text(100, 'Division'),
@@ -193,6 +197,7 @@ export const saleImportSchema = z.object({
   invoice: invoiceRequired(),
   ...saleAmountFields,
   note: longText(2000, 'Note'),
+  agent: text(100, 'Agent'),
   address: longText(500, 'Address'),
   district: text(100, 'District'),
   division: text(100, 'Division'),

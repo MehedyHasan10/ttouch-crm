@@ -366,7 +366,13 @@ async function processSaleRow(tx: Tx, r: MainRowInput | SaleImportInput, ctx: Pr
       const { warning } = await applySaleUpdate(
         tx,
         { ...existing, customer },
-        { ...r, delivery: { address: r.address || undefined, district: r.district || undefined, division: r.division || undefined, isdOsd: r.isdOsd ?? undefined } },
+        {
+          ...r,
+          // Blank cells keep the current values.
+          note: r.note || undefined,
+          agent: r.agent || undefined,
+          delivery: { address: r.address || undefined, district: r.district || undefined, division: r.division || undefined, isdOsd: r.isdOsd ?? undefined },
+        },
         ctx.actor,
         'IMPORT',
       );

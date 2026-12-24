@@ -1,8 +1,19 @@
 import type { Request, Response } from 'express';
 import { idParam } from '../validators/fields';
-import { resetPasswordSchema, roleSchema, settingsUpdateSchema, userCreateSchema, userUpdateSchema } from '../validators/admin.validator';
+import {
+  deliveryLensTestSchema,
+  deliveryLensUpdateSchema,
+  resetPasswordSchema,
+  roleSchema,
+  settingsUpdateSchema,
+  userCreateSchema,
+  userUpdateSchema,
+} from '../validators/admin.validator';
+import { whatsappTestSchema, whatsappUpdateSchema } from '../validators/whatsapp.validator';
 import * as users from '../services/user.service';
 import * as settings from '../services/settings.service';
+import * as deliveryLens from '../services/delivery-lens.service';
+import * as whatsapp from '../services/whatsapp.service';
 import { auditFilterOptions, listAuditLogs } from '../services/audit.service';
 import { auditListQuery } from '../validators/list.validator';
 import { customerFilterOptions } from '../services/customer.service';
@@ -48,6 +59,26 @@ export const settingsController = {
   get: async (_req: Request, res: Response) => res.json({ data: await settings.getSettingsView() }),
   update: async (req: Request, res: Response) =>
     res.json({ data: await settings.updateSettings(settingsUpdateSchema.parse(req.body), req.actor!), message: 'Settings saved' }),
+  deliveryLens: async (_req: Request, res: Response) => res.json({ data: await deliveryLens.getDeliveryLensView() }),
+  updateDeliveryLens: async (req: Request, res: Response) =>
+    res.json({
+      data: await deliveryLens.updateDeliveryLensSettings(deliveryLensUpdateSchema.parse(req.body), req.actor!),
+      message: 'Delivery Lens connection saved',
+    }),
+  testDeliveryLens: async (req: Request, res: Response) => {
+    const result = await deliveryLens.testDeliveryLens(deliveryLensTestSchema.parse(req.body).phone, req.actor!);
+    res.json({ data: result, message: `Connected — ${result.total} parcels found, risk ${result.risk || 'not reported'}` });
+  },
+  whatsapp: async (_req: Request, res: Response) => res.json({ data: await whatsapp.getWhatsAppView() }),
+  updateWhatsapp: async (req: Request, res: Response) =>
+    res.json({ data: await whatsapp.updateWhatsAppSettings(whatsappUpdateSchema.parse(req.body), req.actor!), message: 'WhatsApp settings saved' }),
+  testWhatsapp: async (req: Request, res: Response) => {
+    const result = await whatsapp.testWhatsApp(whatsappTestSchema.parse(req.body), req.actor!);
+    res.json({
+      data: result,
+      message: result.provider === 'link' ? `Click-to-chat link built for +${result.to}` : `Test message sent to +${result.to}`,
+    });
+  },
 };
 
 export const metaController = {

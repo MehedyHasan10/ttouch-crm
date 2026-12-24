@@ -10,7 +10,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Hint } from '@/components/ui/tooltip';
 import { DataTable } from '@/components/data-table/data-table';
-import { IsdOsdBadge } from '@/components/shared/badges';
+import { AgentBadge, IsdOsdBadge } from '@/components/shared/badges';
 import { DateRangeFilter, ResetFiltersButton, SearchInput, type DateRange } from '@/components/shared/filters';
 import { customerKeys } from './customer-utils';
 import type { Sale } from '@/types/api';
@@ -71,6 +71,14 @@ const columns: ColumnDef<Sale, unknown>[] = [
     enableSorting: false,
     meta: { label: 'Issues', align: 'right' },
     cell: ({ row }) => (row.original.issueCount > 0 ? <Badge variant="warning">{row.original.issueCount}</Badge> : <span className="text-muted-foreground">0</span>),
+  },
+  {
+    id: 'agent',
+    accessorKey: 'agent',
+    header: 'Agent',
+    size: 96,
+    meta: { label: 'Agent' },
+    cell: ({ row }) => <AgentBadge value={row.original.agent} />,
   },
   {
     id: 'note',

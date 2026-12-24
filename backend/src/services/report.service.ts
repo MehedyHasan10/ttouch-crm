@@ -9,6 +9,7 @@ export const REPORT_TYPES = [
   'sales-by-district',
   'sales-by-division',
   'sales-by-zone',
+  'sales-by-agent',
   'top-customers',
   'issues-by-status',
   'issues-by-period',
@@ -97,9 +98,14 @@ export async function getReport(type: ReportType, dateFrom?: Date, dateTo?: Date
     }
     case 'sales-by-district':
     case 'sales-by-division':
-    case 'sales-by-zone': {
-      const column = type === 'sales-by-district' ? '"deliveryDistrict"' : type === 'sales-by-division' ? '"deliveryDivision"' : '"deliveryIsdOsd"::text';
-      const label = type === 'sales-by-district' ? 'District' : type === 'sales-by-division' ? 'Division' : 'ISD/OSD';
+    case 'sales-by-zone':
+    case 'sales-by-agent': {
+      const { column, label } = {
+        'sales-by-district': { column: '"deliveryDistrict"', label: 'District' },
+        'sales-by-division': { column: '"deliveryDivision"', label: 'Division' },
+        'sales-by-zone': { column: '"deliveryIsdOsd"::text', label: 'ISD/OSD' },
+        'sales-by-agent': { column: 'agent', label: 'Agent' },
+      }[type];
       const rows = (await salesAgg(Prisma.raw(`NULLIF(${column}, '')`), from, to))
         .map((r) => normalizeSales(r, (r.label as string | null) ?? 'Unspecified'))
         .sort((a, b) => b.revenue - a.revenue);

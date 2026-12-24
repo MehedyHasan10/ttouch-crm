@@ -33,6 +33,7 @@ import type { Paginated, Sale } from '@/types/api';
 
 interface Filters {
   dates: DateRange;
+  agent: string[];
   district: string[];
   division: string[];
   isdOsd: string[];
@@ -44,7 +45,7 @@ interface Filters {
   maxCod?: string;
 }
 
-const NO_FILTERS: Filters = { dates: {}, district: [], division: [], isdOsd: [] };
+const NO_FILTERS: Filters = { dates: {}, agent: [], district: [], division: [], isdOsd: [] };
 
 /** Optional amounts: clearing the cell means zero (the API ignores blank amounts on update). */
 const OPTIONAL_AMOUNTS = ['dc', 'advance', 'discount'];
@@ -77,6 +78,7 @@ export default function SalesPage() {
     search: table.query.search,
     dateFrom: filters.dates.from,
     dateTo: filters.dates.to,
+    agent: filters.agent,
     district: filters.district,
     division: filters.division,
     isdOsd: filters.isdOsd,
@@ -222,6 +224,9 @@ export default function SalesPage() {
           <>
             <SearchInput value={table.search} onChange={table.setSearch} placeholder="Search invoice, customer, phone, note…" />
             <DateRangeFilter value={filters.dates} onChange={(dates) => setFilters({ dates })} />
+            {options.agents.length > 0 && (
+              <MultiSelectFilter label="Agent" options={options.agents} value={filters.agent} onChange={(agent) => setFilters({ agent })} />
+            )}
             <MultiSelectFilter label="District" options={options.districts} value={filters.district} onChange={(district) => setFilters({ district })} />
             <MultiSelectFilter label="Division" options={options.divisions} value={filters.division} onChange={(division) => setFilters({ division })} />
             <MultiSelectFilter

@@ -19,6 +19,7 @@ import { ExportMenu } from '@/components/shared/export-menu';
 import { ImportWizard } from '@/components/shared/import-wizard';
 import { DateRangeFilter, MultiSelectFilter, ResetFiltersButton, SearchInput, SelectFilter, type DateRange } from '@/components/shared/filters';
 import { customerColumns } from '@/components/customers/customer-columns';
+import { useWhatsAppEnabled } from '@/components/whatsapp/whatsapp-send';
 import { CustomerForm } from '@/components/customers/customer-form';
 import { customerKeys } from '@/components/customers/customer-utils';
 import type { CustomerListItem } from '@/types/api';
@@ -47,6 +48,7 @@ const OPTION_FIELDS = ['district', 'division', 'riskCheck'];
 
 export default function CustomersPage() {
   const { can } = useAuth();
+  const whatsappEnabled = useWhatsAppEnabled();
   const queryClient = useQueryClient();
   const options = useFilterOptions();
   const table = useTableState({ id: 'customers', defaultSort: { id: 'createdAt', desc: true } });
@@ -108,8 +110,9 @@ export default function CustomersPage() {
         onDelete: (r) => setDeleting([r]),
         canEdit: can('customers.update'),
         canDelete: can('customers.delete'),
+        showWhatsApp: whatsappEnabled,
       }),
-    [can],
+    [can, whatsappEnabled],
   );
 
   const anyFilter = Boolean(table.search) || JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);

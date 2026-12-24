@@ -376,8 +376,9 @@ export function ReportChart({ report }: { report: Report }) {
       );
     case 'sales-by-district':
     case 'sales-by-division':
-    case 'sales-by-zone': {
-      const noun = report.type === 'sales-by-district' ? 'districts' : report.type === 'sales-by-division' ? 'divisions' : 'zones';
+    case 'sales-by-zone':
+    case 'sales-by-agent': {
+      const noun = { 'sales-by-district': 'districts', 'sales-by-division': 'divisions', 'sales-by-zone': 'zones', 'sales-by-agent': 'agents' }[report.type];
       const limit = 15;
       return (
         <RankedBars
